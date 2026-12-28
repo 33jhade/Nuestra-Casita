@@ -20,6 +20,10 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 [hidden]{display:none!important}
 </style></head><body><main>
 <button id="aviso" hidden></button>
+<button id="chat" aria-label="Mensajes" style="position:fixed;top:52px;right:4px;margin-top:env(safe-area-inset-top,0px);z-index:2;font-size:18px">💬</button>
+<div id="panel" hidden style="position:fixed;left:8px;right:8px;top:100px;margin-top:env(safe-area-inset-top,0px);z-index:4;background:var(--card);border:3px solid #3f8536;padding:8px">
+<div id="lista" style="max-height:220px;overflow:auto;white-space:pre-wrap;text-align:left"></div>
+<input id="texto" placeholder="Escribe un mensaje" style="font-size:16px;width:70%;padding:8px"><button id="envia">Enviar</button></div>
 <button id="mas" hidden aria-label="Más opciones" style="position:fixed;top:0;left:4px;margin-top:env(safe-area-inset-top,0px);z-index:2;font-size:22px">⋮</button>
 <button id="deco" hidden style="position:fixed;top:52px;left:4px;margin-top:env(safe-area-inset-top,0px);z-index:3">Construir y decorar</button>
 <div id="estado"></div><div id="msg">Cargando su mundo…</div>
@@ -100,6 +104,16 @@ if(yo!=null){const o=1-yo,q=P[o],ve=q.r=='jardin'&&q.wx&&t-q.t<45000;
 if(ve)persona(o,q.wx,q.wy,false);persona(yo,wx,wy,anda)}
 g.restore();
 $('puerta').hidden=!(yo!=null&&Math.hypot(wx-600,wy-400)<60)}
+const ROPA=[null,['#e0314f','#7a1f30'],['#3f8f78','#22584a'],['#ffd66b','#c9973a'],['#a45cb8','#5e2f70'],['#ffffff','#4aa3e8']],RN=['Original','Rojo','Verde','Amarillo','Lila','Blanco y azul'];
+let D=[{},{}],Dok=[false,false],MS=[],nuevos=0;
+const guardaD=()=>put('mundo/d'+yo,D[yo]);
+function gana(n,por){if(!Dok[yo])return;D[yo].s=(D[yo].s||0)+n;guardaD();estado();$('msg').textContent=por+' +'+n+' monedas'}
+function armario(){hoja('Tienes '+(D[yo].s||0)+' monedas. Cada conjunto nuevo cuesta 20.\n');const tiene=D[yo].t||[0];
+RN.forEach((n,i)=>bot('hoja',n+(tiene.includes(i)?'':' (20)'),()=>{if(!Dok[yo])return;if(!tiene.includes(i)){if((D[yo].s||0)<20){hoja('Te faltan monedas. Recoge naranjas en el huerto.');return}D[yo].s-=20;D[yo].t=[...tiene,i]}D[yo].o=i;guardaD();estado();hoja('Te pusiste: '+n)}))}
+function chat(){const l=$('lista');l.textContent=MS.map(m=>N[m.de]+': '+m.t).join('\n')||'Todavía no hay mensajes.';l.scrollTop=l.scrollHeight;
+$('chat').textContent=nuevos?'💬 '+nuevos:'💬'}
+$('chat').onclick=()=>{$('panel').hidden=!$('panel').hidden;nuevos=0;chat()};
+$('envia').onclick=()=>{const t=$('texto').value.trim();if(!t||yo==null)return;const ts=Date.now();put('mensajes/'+ts+'-'+yo,{de:yo,t:t.slice(0,500),ts});$('texto').value=''};
 let deco=false,MU={},ix=0,iz=2,ed=null,m3=null,yaw=0,pit=.5,arboles=[];
 function crear3d(){const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
 rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.outputEncoding=T.sRGBEncoding;
@@ -184,10 +198,12 @@ const PUERTAS={sala:[['cocina',-6,1,'Cocina'],['cuarto',6,1.8,'Cuarto'],['bano',
 let hojas=[];
 function puerta([d,x,z,n]){const g=new T.Group(),lado=Math.abs(x)==6;g.position.set(x*.99,0,z*.99);g.rotation.y=lado?(x<0?Math.PI/2:-Math.PI/2):0;
 const alto=z==5?.12:3;for(const a of[-.8,.8])caja(a,alto/2,0,.18,alto,.25,'#6b4226',g);
-const giro=new T.Group();giro.position.x=-.7;g.add(giro);caja(.7,alto/2,0,1.4,alto,.14,'#9a6a3c',giro);if(z!=5)caja(1.15,1.4,.12,.16,.16,.1,'#ffd66b',giro);
+if(z!=5)caja(0,alto/2,-.05,1.45,alto,.02,'#1c130c',g);const giro=new T.Group();giro.position.x=-.7;g.add(giro);caja(.7,alto/2,0,1.4,alto,.14,'#9a6a3c',giro);if(z!=5)caja(1.15,1.4,.12,.16,.16,.1,'#ffd66b',giro);
 const l=document.createElement('canvas');l.width=256;l.height=64;const q=l.getContext('2d');q.fillStyle='#ffffffdd';q.fillRect(30,6,196,52);q.fillStyle='#163018';q.font='bold 36px system-ui';q.textAlign='center';q.fillText(n,128,45);
 const e=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));e.scale.set(2,.5,1);e.position.y=z==5?.9:3.5;g.add(e);casco.add(g);hojas.push({giro,x,z})}
 function cruza(){const p=PUERTAS[sala].find(([,x,z])=>Math.abs(ix-x)<1&&Math.abs(iz-z)<.9);if(!p)return false;
+const h=hojas.find(h=>h.x==p[1]&&h.z==p[2]);if(!h||p[2]!=5&&h.giro.rotation.y<1.25)return false;
+const c3=$('d3');c3.style.transition='none';c3.style.opacity=0;setTimeout(()=>{c3.style.transition='opacity .6s';c3.style.opacity=1},80);
 const antes=sala,d=p[0];jx=jy=0;$('bola').style.transform='';ir(d);
 if(d=='jardin'){wx=600;wy=425}else{const v=PUERTAS[d].find(q=>q[0]==antes);if(v){ix=v[1]*.7;iz=v[2]}}aqui();return true}
 function interior(t){
@@ -211,9 +227,9 @@ const va=Math.hypot(jx,jy)>.15;
 if(va){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,dz=-jx*s+jy*c,lim=(v,n)=>Math.max(-n,Math.min(n,v));
 if(ed!=null){const o=L[ed];o.x=Math.round(lim(o.x+dx*.09,5.4)*100)/100;o.z=Math.round(lim(o.z+dz*.09,4.6)*100)/100}
 else{if(pose){pose='';ui()}ix=lim(ix+dx*.09,5.4);iz=lim(iz+dz*.09,4.5);cara=Math.atan2(dx,dz);if(t-envio>350){envio=t;aqui()}if(cruza())return}}
-for(const h of hojas){const a=Math.hypot(ix-h.x,iz-h.z)<2.2?1.4:0;h.giro.rotation.y+=(a-h.giro.rotation.y)*.15}
+for(const h of hojas){const a=Math.hypot(ix-h.x,iz-h.z)<2.2?1.4:0;h.giro.rotation.y+=(a-h.giro.rotation.y)*.07}
 if(va)movio=true;else if(movio&&ed==null){movio=false;const h=L.find(o=>RADIO[o.k]&&Math.abs(ix-o.x)<RADIO[o.k][0]&&Math.abs(iz-o.z)<RADIO[o.k][1]);if(h){pose=h.k;aqui();ui();$('msg').textContent=N[yo]+' '+DICE[h.k]}}
-const o=1-yo,q=P[o],on=t-q.t<45000,ve=on?q.r==sala:sala=='sala';m[o].visible=ve;
+const o=1-yo,q=P[o],on=t-q.t<45000,ve=on&&q.r==sala;m[o].visible=ve;m[yo].visible=true;
 const pon=(i,x,z,d,anda)=>{const g=m[i];ins.add(g);g.rotation.set(0,i==yo?cara:g.rotation.y,0);g.position.set(x,0,z);anima(g,anda,t);
 if(d=='sofa'){const s=busca('sofa');g.position.set(s.x+(i?.8:-.8),.2,s.z);g.rotation.y=s.g*Math.PI/2;g.userData.p[0].rotation.x=g.userData.p[1].rotation.x=-1.5}
 if(d=='inodoro'){const s=busca('inodoro');g.position.set(s.x,0,s.z+.1);g.rotation.y=s.g*Math.PI/2;g.userData.p[0].rotation.x=g.userData.p[1].rotation.x=-1.5}
@@ -224,15 +240,17 @@ fx(i,d,g.position.x,g.position.z,t);
 if(d=='cama'){const s=busca('cama');g.position.set(s.x+(i?.6:-.6),1.3,s.z+1);g.rotation.set(-Math.PI/2,0,0)}};
 pon(yo,ix,iz,pose,va&&ed==null);if(ve)pon(o,on?q.ix||0:2.5,on?q.iz||0:-1,on?q.d:'',false);else fx(o,'',0,0,t);
 const d=10,p=Math.max(.45,pit);cam.position.set(Math.sin(yaw)*Math.cos(p)*d+ix*.4,1+Math.sin(p)*d,Math.cos(yaw)*Math.cos(p)*d+iz*.4);cam.lookAt(ix*.4,1,iz*.4);rn.render(ins,cam)}
-return{cuadro(t){const w=cv.clientWidth,h=cv.clientHeight;if(w&&w!=ancho){ancho=w;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const cosecha={};
+return{cuadro(t){for(const i of[0,1]){const k=D[i].o||0;if((m[i].userData.o||0)!=k){m[i].parent.remove(m[i]);const c=C[i],r=ROPA[k];m[i]=muneca(i,r?[c[0],c[1],r[0],r[1]]:c);m[i].userData.o=k}}const w=cv.clientWidth,h=cv.clientHeight;if(w&&w!=ancho){ancho=w;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 if(sala!='jardin'){interior(t);return}
+for(let i=0;i<9;i++){const x=(4+(i%3)*4.5)*20,y=(7+Math.floor(i/3)*5)*20;if(Math.hypot(wx-x,wy-y)<36&&!(t-cosecha[i]<60000)){cosecha[i]=t;gana(5,'Recogiste naranjas.')}}
 for(const v of vec){const cerca=Math.hypot(wx/20-v.g.position.x,wy/20-v.g.position.z)<2.5,x=v.x+Math.sin(t/4000+v.r)*v.r;
 if(!cerca){v.g.rotation.y=x>v.g.position.x?1.57:-1.57;v.g.position.set(x,0,v.z)}else{v.g.rotation.y=Math.atan2(wx/20-v.g.position.x,wy/20-v.g.position.z);if(dicho!=v.n){dicho=v.n;$('msg').textContent=v.n+': '+v.f}}anima(v.g,!cerca,t)}sc.add(m[0],m[1]);for(const g of m)g.rotation.x=g.rotation.z=0;
 const va=Math.hypot(jx,jy)>.15;
 if(va){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,dz=-jx*s+jy*c;if(libre(wx+dx*3,wy))wx+=dx*3;if(libre(wx,wy+dz*3))wy+=dz*3;cara=Math.atan2(dx,dz);if(t-envio>350){envio=t;aqui()}}
-const o=1-yo,q=P[o],on=t-q.t<45000,ve=!on||q.r=='jardin',qx=on&&q.wx||660,qy=on&&q.wy||420,a=m[yo],b=m[o],x=wx/20,z=wy/20;
+const o=1-yo,q=P[o],on=t-q.t<45000,ve=on&&q.r=='jardin',qx=on&&q.wx||660,qy=on&&q.wy||420,a=m[yo],b=m[o],x=wx/20,z=wy/20;
 a.position.set(x,0,z);a.rotation.y=cara;anima(a,va,t);
-b.visible=!!ve;if(ve){const bx=qx/20-b.position.x,bz=qy/20-b.position.z,anda=Math.hypot(bx,bz)>.08;if(anda)b.rotation.y=Math.atan2(bx,bz);b.position.x+=bx*.15;b.position.z+=bz*.15;anima(b,anda,t)}
+a.visible=true;b.visible=!!ve;if(ve){const bx=qx/20-b.position.x,bz=qy/20-b.position.z,anda=Math.hypot(bx,bz)>.08;if(anda)b.rotation.y=Math.atan2(bx,bz);b.position.x+=bx*.15;b.position.z+=bz*.15;anima(b,anda,t)}
 cam.position.set(x+Math.sin(yaw)*Math.cos(pit)*11,2+Math.sin(pit)*11,z+Math.cos(yaw)*Math.cos(pit)*11);cam.lookAt(x,2,z);rn.render(sc,cam);
 $('puerta').hidden=true;if(va&&Math.hypot(wx-600,wy-392)<18){jx=jy=0;$('bola').style.transform='';ir('sala')}}}}
 function dibuja(){const t=Date.now();
@@ -296,6 +314,8 @@ if(sala=='cocina'){const q=W.serv;if(q&&q.n){if(!m[yo])A('Coger un '+(q.c=='p'?'
 if(!REC[W.coc]){A('Hacer pancakes',()=>mundo({coc:'p',paso:0,serv:null}));A('Hacer sopa',()=>mundo({coc:'s',paso:0,serv:null}))}
 else{const p=W.paso||0,l=REC[W.coc];A(l[p],()=>{if(p==l.length-1)mundo({serv:{c:W.coc,n:2},coc:null,paso:0});else mundo({paso:p+1})});A('Dejar de cocinar',()=>mundo({coc:null}))}}
 if(lb==sala){A(pose=='sofa'?'Leer libro':'Coger un libro y leer',()=>{if(sala=='sala')pon('sofa');hoja('El jardín de las dos\n\nUna semilla pequeña llegó a un prado. Cada día alguien la regaba, y cada noche alguien le contaba algo bonito. Un día floreció, y nadie supo cuál de las dos la había cuidado más.')});if(sala=='sala')A('Llevar libro al cuarto',()=>mundo({libro:'cuarto'}));if(sala=='cuarto')A('Devolver al librero',()=>mundo({libro:'sala'}))}
+if(pose=='ducha'||pose=='lavamanos')A('Cerrar la llave',()=>{pose='';aqui();ui()});
+if(sala=='cuarto')A('Armario',armario);
 A('Escribir carta',escribir);A('Leer cartas',leer)}
 function pintar(){hoja(' ');const c=document.createElement('canvas');c.width=170;c.height=120;const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,170,120);if(img.src)q.drawImage(img,0,0);$('hoja').append(c);
 const pt=e=>{if(!e.buttons)return;const b=c.getBoundingClientRect();q.fillStyle=color;q.beginPath();q.arc((e.clientX-b.left)/b.width*170,(e.clientY-b.top)/b.height*120,4,0,7);q.fill()};c.onpointerdown=c.onpointermove=pt;
@@ -308,10 +328,12 @@ if(db){db.doc('mundo/casa').onSnapshot(s=>{if(s.exists){W={...s.data()};ui2()}})
 [0,1].forEach(i=>db.doc('mundo/p'+i).onSnapshot(s=>{if(s.exists)P[i]=s.data();estado()}));
 db.doc('mundo/arte').onSnapshot(s=>{if(s.exists&&String(s.data().d).startsWith('data:image/'))img.src=s.data().d});
 ['sala','cocina','cuarto','bano'].forEach(r=>db.doc('mundo/m_'+r).onSnapshot(s=>{if(s.exists&&s.data().l){MU[r]=s.data().l;ui()}}));
+[0,1].forEach(i=>db.doc('mundo/d'+i).onSnapshot(s=>{if(s.exists)D[i]=s.data();Dok[i]=true;estado()}));
+let primera=true;db.collection('mensajes').onSnapshot(s=>{const n=MS.length;MS=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);if(!primera&&$('panel').hidden&&MS.length>n&&MS[MS.length-1].de!=yo)nuevos++;primera=false;chat()});
 db.collection('cartas').onSnapshot(s=>{L=s.docs.map(d=>d.data());avisar()});
 setInterval(()=>{if(!document.hidden)aqui()},20000);setInterval(estado,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)aqui()})}
 function ui2(){ui()}
-function estado(){if(yo==null)return;const q=P[1-yo],on=Date.now()-q.t<45000,D={jardin:'el jardín',sala:'la sala',cocina:'la cocina',cuarto:'el cuarto',bano:'el baño'};$('estado').textContent=on?'🟢 '+N[1-yo]+' está activa, en '+D[q.r]:'⚪ '+N[1-yo]+' no está activa'}
+function estado(){if(yo==null)return;const q=P[1-yo],on=Date.now()-q.t<45000,LU={jardin:'el jardín',sala:'la sala',cocina:'la cocina',cuarto:'el cuarto',bano:'el baño'};$('estado').textContent=on?'🟢 '+N[1-yo]+' está activa, en '+LU[q.r]:'⚪ '+N[1-yo]+' no está activa';$('estado').textContent+=' · 🪙 '+(D[yo].s||0)}
 let au=null,son=null,nota=0;
 $('mus').onclick=()=>{if(son){clearInterval(son);son=null;$('mus').textContent='Poner música';return}
 au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume();$('mus').textContent='Quitar música';
