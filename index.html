@@ -21,7 +21,9 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 </style></head><body><main>
 <button id="aviso" hidden></button>
 <div id="estado"></div><div id="msg">Cargando su mundo…</div>
-<canvas id="c" width="352" height="320"></canvas>
+<div style="position:relative"><canvas id="c" width="352" height="320"></canvas>
+<div id="joy" hidden style="position:absolute;left:12px;bottom:16px;width:96px;height:96px;border-radius:50%;background:#fff6;border:2px solid #fff;touch-action:none"><div id="bola" style="position:absolute;left:25px;top:25px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none"></div></div></div>
+<button id="puerta" hidden>Abrir la puerta y entrar</button>
 <div id="nav"></div><button id="mus">Poner música</button><div id="acc"></div><div id="hoja" hidden></div>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -51,7 +53,7 @@ const falla=()=>$('msg').textContent='No se pudo guardar. Revisa que tengas perm
 let cola=Promise.resolve();
 const put=(path,d)=>{if(db)cola=cola.then(()=>db.doc(path).set(d)).catch(falla)};
 const mundo=o=>{Object.assign(W,o);put('mundo/casa',W);ui()};
-const aqui=()=>{if(yo!=null)put('mundo/p'+yo,{r:sala,x:Math.round(meta),d:pose,t:Date.now()})};
+const aqui=()=>{if(yo!=null)put('mundo/p'+yo,{r:sala,x:Math.round(meta),d:pose,wx:Math.round(wx),wy:Math.round(wy),t:Date.now()})};
 const PL={};for(let i=3;i<8;i++){PL[i+',3']='#8a4f9e';for(let j=4;j<7;j++)PL[i+','+j]='#e08a7a'}
 for(let i=4;i<7;i++)PL[i+',2']='#8a4f9e';PL['4,5']=PL['6,5']='#bfe8f5';PL['5,5']=PL['5,6']='#6b4226';
 const lista=()=>Object.keys(PL).every(k=>(W.b||[]).includes(k));
@@ -70,7 +72,33 @@ function casita(){r('#8a4f9e',96,96,160,32);g.fillStyle='#a45cb8';g.beginPath();
 r('#8b5a4a',228,62,18,40);r('#ffd9c7',96,128,160,96);r('#6b4226',160,164,32,60);circ('#ffd66b',185,196,3,3);
 for(const a of[112,208]){r('#fff',a-4,148,40,40);r('#4aa3e8',a,152,32,32);r('#fff',a+15,152,2,32);r('#fff',a,167,32,2);r('#3f8536',a-6,190,44,8);for(let i=0;i<4;i++)circ('#ff6fb0',a+i*10+1,189,5,5)}
 circ('#ff6fb0',176,100,9,9);circ('#fff',176,100,4,4)}
+let wx=600,wy=420,jx=0,jy=0,paso=0,envio=0;
+const joy=$('joy'),mueve=e=>{const b=joy.getBoundingClientRect();let a=(e.clientX-b.left-b.width/2)/40,c=(e.clientY-b.top-b.height/2)/40,l=Math.hypot(a,c);if(l>1){a/=l;c/=l}jx=a;jy=c;$('bola').style.transform=`translate(${a*28}px,${c*28}px)`};
+const suelta=()=>{jx=jy=0;$('bola').style.transform='';aqui()};
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);mueve(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))mueve(e)};joy.onpointerup=joy.onpointercancel=suelta;
+$('puerta').onclick=()=>{suelta();ir('sala')};
+const libre=(a,b)=>a>20&&a<1180&&b>60&&b<880&&!(a>505&&a<695&&b>230&&b<385)&&!(a>930&&a<1030&&!(b>470&&b<560));
+const arbol=(a,b,fruta)=>{r('#7a4e2b',a-6,b-30,12,30);circ('#3f8f35',a,b-48,28,26);if(fruta)for(const[i,j]of[[-12,-52],[10,-40],[6,-60]])circ('#ff9a1f',a+i,b+j,5,5)};
+function persona(i,a,b,anda){g.save();g.translate(a,b);circ('#0003',0,0,14,4);g.translate(0,anda?-Math.abs(Math.sin(Date.now()/90))*4:0);g.scale(.7,.7);g.translate(0,-276);chica(i,0,'');g.restore()}
+function pueblo(t){const anda=Math.hypot(jx,jy)>.15;
+if(anda&&yo!=null){const a=wx+jx*3.2,b=wy+jy*3.2;if(libre(a,wy))wx=a;if(libre(wx,b))wy=b;if(t-envio>350){envio=t;aqui()}}
+const cx=Math.max(0,Math.min(848,wx-176)),cy=Math.max(0,Math.min(580,wy-190));
+g.save();g.translate(-cx,-cy);
+r('#6cc253',0,0,1200,900);for(let i=0;i<150;i++)r('#58ad42',i*137%1200,i*89%900,10,5);
+r('#d9bd8a',0,490,1200,56);r('#d9bd8a',574,374,52,460);r('#d9bd8a',150,720,780,44);
+r('#4aa8e8',930,0,100,900);for(let i=0;i<14;i++)r('#fff6',945+i*29%60,(i*71+t/30)%900,18,3);r('#a9743f',920,486,120,64);
+r('#eadfc2',150,590,240,110);circ('#bbb',270,645,34,22);circ('#4aa8e8',270,640,24,14);txt('Plaza',270,690);
+g.save();g.translate(424,150);casita();g.restore();
+for(let i=0;i<9;i++)arbol(80+(i%3)*90,160+Math.floor(i/3)*110,true);txt('Huerto de naranjas',170,90);
+for(const[a,b]of[[420,200],[800,180],[860,380],[470,840],[740,650],[1100,250],[1130,720],[60,800]])arbol(a,b);
+for(let i=0;i<40;i++)circ(['#ff6fb0','#ffd66b','#fff'][i%3],700+i%10*18,810+Math.floor(i/10)*16,4,4);
+if(yo!=null){const o=1-yo,q=P[o],ve=q.r=='jardin'&&q.wx&&t-q.t<45000;
+if(ve)persona(o,q.wx,q.wy,false);persona(yo,wx,wy,anda)}
+g.restore();
+$('puerta').hidden=!(yo!=null&&Math.hypot(wx-600,wy-400)<60)}
 function dibuja(){const t=Date.now();
+const fuera=sala=='jardin'&&lista();$('joy').hidden=!(fuera&&yo!=null);
+if(fuera){pueblo(t);requestAnimationFrame(dibuja);return}$('puerta').hidden=true;
 if(sala=='jardin'){r('#c4ecf7',0,0,352,224);r('#58ad42',0,224,352,96);if(lista())casita();else for(let k in PL){const[a,b]=k.split(',');g.globalAlpha=(W.b||[]).includes(k)?1:.25;r(PL[k],a*32,b*32,31,31);g.globalAlpha=1}}
 else{r({sala:'#c9e8b5',cocina:'#fff0c2',cuarto:'#e9d5f5',bano:'#cdeef2'}[sala],0,0,352,250);r('#b98a58',0,250,352,70)}
 if(sala=='sala'){r('#222',90,40,170,100);const v=+W.tv||0;if(v){r(v==2?'#666':'#7ec8e3',98,48,154,84);
@@ -105,7 +133,7 @@ function ui(){$('nav').textContent=$('acc').textContent='';
 if(yo==null){$('msg').textContent='¿Quién eres?';N.forEach((n,i)=>bot('acc',n,()=>{yo=i;set('yo',i);aqui();ui();avisar()}));return}
 $('msg').textContent=db?'Toca la pantalla para caminar.':'Aquí no se puede compartir: inicia sesión y abre el juego otra vez.';
 bot('nav','Cambiar personaje',()=>{put('mundo/p'+yo,{t:0});yo=null;pose='';$('estado').textContent='';hoja();ui();avisar()});
-if(sala=='jardin'){bot('acc','Escribir carta',escribir);bot('acc','Leer cartas',leer);if(lista())bot('nav','Construir la casa de nuevo',()=>mundo({b:[]}));if(lista())bot('nav','Entrar a la casa',()=>ir('sala'));else $('msg').textContent='Toca los cuadros para armar la casa.';
+if(sala=='jardin'){bot('acc','Escribir carta',escribir);bot('acc','Leer cartas',leer);if(lista())bot('nav','Construir la casa de nuevo',()=>mundo({b:[]}));if(lista())$('msg').textContent='Pasea con el círculo blanco. Acércate a la puerta para entrar.';else $('msg').textContent='Toca los cuadros para armar la casa.';
 return}
 [['sala','Sala'],['cocina','Cocina'],['cuarto','Cuarto'],['bano','Baño'],['jardin','Jardín']].forEach(([s,n])=>{if(s!=sala)bot('nav',n,()=>ir(s))});
 const A=(s,f)=>bot('acc',s,f),di=s=>{$('msg').textContent=N[yo]+s},m=M(),o=1-yo,lb=W.libro||'sala';
