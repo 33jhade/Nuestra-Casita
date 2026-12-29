@@ -37,6 +37,7 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 <div id="joy" hidden style="position:absolute;left:12px;bottom:16px;width:96px;height:96px;border-radius:50%;background:#fff6;border:2px solid #fff;touch-action:none"><div id="bola" style="position:absolute;left:25px;top:25px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none"></div></div></div>
 <button id="puerta" hidden>Abrir la puerta y entrar</button>
 <button id="repostar" hidden>Repostar (10 monedas)</button>
+<button id="pedido" hidden>Atender pedido ☕</button>
 <button id="vehiculo" hidden>Conducir vehículo</button>
 <button id="pasajero" hidden>Subirme como pasajera</button>
 <div id="nav"></div><button id="mus">Poner música</button><div id="acc"></div><div id="hoja" hidden></div>
@@ -118,7 +119,8 @@ $('puerta').onclick=()=>{suelta();if(montado)bajarVehiculo();if(montado)return;i
 $('vehiculo').onclick=()=>{if(montado){bajarVehiculo();return}const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<58);if(!v)return;if(v.driver!=null&&v.driver!==yo){$('msg').textContent='El asiento del conductor ya está ocupado. Usa el botón para subir como pasajera.'}else ocupar(v,'driver');};
 $('pasajero').onclick=()=>{const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<70&&v.driver!=null&&v.driver!==yo&&v.passenger==null);if(v)ocupar(v,'passenger')};
 const casas=[];
-const libre=(a,b)=>!casas.some(([x,y])=>Math.abs(a-x)<58&&Math.abs(b-y)<48)&&!arboles.some(([x,y])=>Math.hypot(a-x,b-y)<22)&&!(Math.hypot(a-260,b-640)<45)&&a>20&&a<1180&&b>60&&b<880&&!(a>505&&a<695&&b>230&&b<385)&&!(a>930&&a<1030&&!(b>470&&b<560)&&!(b>700&&b<770));
+const muros=[];
+const libre=(a,b)=>!muros.some(([x1,x2,y1,y2])=>a>x1&&a<x2&&b>y1&&b<y2)&&!casas.some(([x,y])=>Math.abs(a-x)<58&&Math.abs(b-y)<48)&&!arboles.some(([x,y])=>Math.hypot(a-x,b-y)<22)&&!(Math.hypot(a-260,b-640)<45)&&a>20&&a<1980&&b>60&&b<880&&!(a>505&&a<695&&b>230&&b<385)&&!(a>930&&a<1030&&!(b>470&&b<560)&&!(b>700&&b<770));
 const arbol=(a,b,fruta)=>{r('#7a4e2b',a-6,b-30,12,30);circ('#3f8f35',a,b-48,28,26);if(fruta)for(const[i,j]of[[-12,-52],[10,-40],[6,-60]])circ('#ff9a1f',a+i,b+j,5,5)};
 function persona(i,a,b,anda){g.save();g.translate(a,b);circ('#0003',0,0,14,4);g.translate(0,anda?-Math.abs(Math.sin(Date.now()/90))*4:0);g.scale(.7,.7);g.translate(0,-276);chica(i,0,'');g.restore()}
 function puedeMoverVehiculo(a,b){return libre(a,b)&&!VEHICULOS.some(v=>v!==conduciendo&&Math.hypot(a-v.x,b-v.y)<42)}
@@ -510,16 +512,35 @@ d.visible=true;d.position.set(g.position.x+Math.cos(a)*lx+Math.sin(a)*lz,auto?0:
 actualizaBotonesVehiculo()}
 function camaraAuto(){const g=modelos[VEHICULOS.indexOf(montado)],a=g.rotation.y+Math.PI+yaw;let d=10;while(d>3.5&&tapa((g.position.x+Math.sin(a)*d)*20,(g.position.z+Math.cos(a)*d)*20))d-=.5;
 const meta_=new T.Vector3(g.position.x+Math.sin(a)*d,4.5+(10-d)*.6+pit*2,g.position.z+Math.cos(a)*d);cam.position.lerp(meta_,.15);cam.lookAt(g.position.x-Math.sin(a)*3,1.2,g.position.z-Math.cos(a)*3);rn.render(sc,cam)}
-(()=>{const c=(...a)=>caja(...a);arboles.push([760,440]);
-c(38,.04,23.5,7,.05,3,'#9a9a9a');for(const x of[35.4,40.6]){c(x,2.2,22.6,.3,4.4,.3,'#dddddd')}c(38,4.6,23.2,6.6,.5,3.6,'#e0453a');c(38,4.95,23.2,6.8,.2,3.8,'#ffffff');
-c(38,.9,22,1,1.8,.7,'#e0453a');c(38,1.35,22.38,.6,.5,.06,'#bfe8f5');c(38.6,1,22,.15,1,.15,'#222222');
+(()=>{const c=(...a)=>caja(...a);arboles.push([1440,600]);
+c(72,.04,28.5,7,.05,3,'#9a9a9a');for(const x of[69.4,74.6]){c(x,2.2,29.4,.3,4.4,.3,'#dddddd')}c(72,4.6,28.8,6.6,.5,3.6,'#e0453a');c(72,4.95,28.8,6.8,.2,3.8,'#ffffff');
+c(72,.9,30,1,1.8,.7,'#e0453a');c(72,1.35,29.62,.6,.5,.06,'#bfe8f5');c(72.6,1,30,.15,1,.15,'#222222');
 const l=document.createElement('canvas');l.width=256;l.height=64;const k=l.getContext('2d');k.fillStyle='#fff';k.fillRect(0,4,256,56);k.fillStyle='#b3261e';k.font='bold 34px system-ui';k.textAlign='center';k.fillText('Gasolinera',128,44);
-const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));s.scale.set(4,1,1);s.position.set(38,5.8,23);sc.add(s)})();
-const enBomba=()=>montado&&montado.tipo=='auto'&&asiento==='driver'&&Math.hypot(montado.x-760,montado.y-475)<80;
+const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));s.scale.set(4,1,1);s.position.set(72,5.8,28.8);sc.add(s)})();
+const enBomba=()=>montado&&montado.tipo=='auto'&&asiento==='driver'&&Math.hypot(montado.x-1440,montado.y-565)<80;
 $('repostar').onclick=()=>{if(!enBomba()||!Dok[yo])return;if((D[yo].s||0)<10){$('msg').textContent='Necesitas 10 monedas. Recoge naranjas en el huerto.';return}
 D[yo].s-=10;guardaD();montado.f=100;vel=0;guardarVehiculos();estado();$('msg').textContent='Tanque lleno ⛽ (-10 monedas)'};
 function gasolina(){const auto=montado&&montado.tipo=='auto';$('tanque').hidden=!auto;$('repostar').hidden=!(enBomba()&&Math.abs(vel)<.5&&(montado.f??100)<99);
 if(auto){const f=Math.max(0,Math.ceil(montado.f??100));$('tanque').textContent='⛽ '+f+'%'+(f<=0?' · reserva':'');$('tanque').style.background=f<20?'#e0453a':'#fff';$('tanque').style.color=f<20?'#fff':'#222'}}
+const letreroCafe=(n,x,y,z)=>{const l=document.createElement('canvas');l.width=256;l.height=64;const k=l.getContext('2d');k.fillStyle='#fff';k.fillRect(0,4,256,56);k.fillStyle='#5a3218';k.font='bold 34px system-ui';k.textAlign='center';k.fillText(n,128,44);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));s.scale.set(4,1,1);s.position.set(x,y,z);sc.add(s)};
+/* extensión del pueblo */
+caja(81,-.5,22.5,40,1,47,'#5fae45',sc,40,47);caja(80,.025,26,42,.05,2.6,'#cfae78',sc,42,3);caja(72,.03,24,2.4,.05,2,'#cfae78',sc,2,2);
+for(const[x,z]of[[63,8],[70,6],[82,10],[90,20],[96,7],[64,36],[75,40],[88,34],[97,30],[93,42],[83,18]]){arboles.push([x*20,z*20]);caja(x,1.2,z,.8,2.4,.8,'#6b4a2b');caja(x,3.2,z,2.8,1.8,2.8,'#3f8f35');caja(x,4.4,z,1.6,.8,1.6,'#4a9e3e')}
+/* Café Nube: frente abierto para poder entrar */
+caja(72,.05,19,10,.1,8,'#d9b38c',sc,10,8);caja(72,2,15,10,4,.4,'#f3e3c9',sc,6,3);for(const x of[67,77])caja(x,1.2,19,.4,2.4,8,'#f3e3c9',sc,8,2);
+for(let i=0;i<10;i++)caja(67.5+i,4.3,15.7,1,.3,1.8,i%2?'#ffffff':'#c9605a');letreroCafe('Café Nube',72,5.4,15.5);
+muros.push([1340,1540,285,312],[1326,1354,290,465],[1526,1554,290,465],[1378,1502,348,376]);
+caja(72,.8,18.1,6,1.6,1.2,'#8a5a34',sc,6,2);caja(72,1.65,18.1,6.3,.12,1.4,'#eadfc2');caja(70,2.15,18,1.2,.9,.8,'#b3261e');caja(70,1.85,18.45,.3,.3,.2,'#dddddd');for(let i=0;i<3;i++)caja(72.6+i*.6,1.9,18,.4,.4,.4,'#ffffff');
+for(const x of[69.3,74.7]){arboles.push([x*20,430]);caja(x,.6,21.5,.25,1.2,.25,'#555555');caja(x,1.25,21.5,1.5,.12,1.5,'#ffffff');caja(x,1.5,21.5,.35,.4,.35,'#c9605a')}
+const SILLAS=[[68,1.57],[70.6,-1.57],[73.4,1.57],[76,-1.57]];for(const[x,a]of SILLAS){caja(x,.55,21.5,.9,.2,.9,'#8a5a34');caja(x-Math.sin(a)*.42,1.2,21.5,.12,1.2,.9,'#8a5a34')}
+const nina=muneca(0,['#d9a57d','#3b1f12','#3f8f78','#444444'],'Nina');nina.position.set(72,0,16.8);
+const silla=(a,b)=>SILLAS.find(([x])=>Math.hypot(a-x*20,b-430)<20);let anduvo=false;
+const sentar=(g,s)=>{g.position.set(s[0],-.25,21.5);g.rotation.set(0,s[1],0);g.userData.p[0].rotation.x=g.userData.p[1].rotation.x=-1.5};
+function cafe(t,va,a,b,ve,q){anima(nina,false,t);
+if(!montado){if(va){anduvo=true;if(pose==='silla')pose=''}else if(anduvo){anduvo=false;if(silla(wx,wy)){pose='silla';aqui();$('msg').textContent=N[yo]+' se sentó en la cafetería.'}}
+const s=pose==='silla'&&silla(wx,wy);if(s)sentar(a,s)}
+const o=ve&&q.d==='silla'&&silla(q.wx,q.wy);if(o)sentar(b,o);
+$('pedido').hidden=!!montado||Math.hypot(wx-1440,wy-398)>48}
 return{cuadro(t){for(const i of[0,1]){const k=D[i].o||0;if((m[i].userData.o||0)!=k){m[i].parent.remove(m[i]);const c=C[i],r=ROPA[k];m[i]=muneca(i,r?[c[0],c[1],r[0],r[1]]:c);m[i].userData.o=k}}const w=cv.clientWidth,h=cv.clientHeight;if(w&&w!=ancho){ancho=w;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 if(sala!='jardin'){interior(t);return}
 const hecha=casaCargada&&casaLista();for(const o of cabana)o.visible=hecha;
@@ -530,12 +551,26 @@ conducir(t);if(va&&!montado){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,
 const o=1-yo,q=P[o],on=t-q.t<45000,ve=on&&q.r=='jardin',qx=on&&q.wx||660,qy=on&&q.wy||420,a=m[yo],b=m[o],x=wx/20,z=wy/20;
 a.position.set(x,0,z);a.rotation.y=cara;anima(a,va,t);
 a.visible=true;b.visible=!!ve;if(ve){const bx=qx/20-b.position.x,bz=qy/20-b.position.z,anda=Math.hypot(bx,bz)>.08;if(anda)b.rotation.y=Math.atan2(bx,bz);b.position.x+=bx*.15;b.position.z+=bz*.15;anima(b,anda,t)}
-vehiculos3d(t);gasolina();if(montado){$('puerta').hidden=true;camaraAuto();return}
+vehiculos3d(t);gasolina();cafe(t,va,a,b,ve,q);if(montado){$('puerta').hidden=true;camaraAuto();return}
 cam.position.set(x+Math.sin(yaw)*Math.cos(pit)*11,2+Math.sin(pit)*11,z+Math.cos(yaw)*Math.cos(pit)*11);cam.lookAt(x,2,z);rn.render(sc,cam);
 $('puerta').hidden=true;if(hecha&&va&&Math.hypot(wx-600,wy-392)<18){jx=jy=0;$('bola').style.transform='';ir('sala');return}if(va&&Math.hypot(wx-1040,wy-680)<34){jx=jy=0;$('bola').style.transform='';ir('tienda');return}}}}
 for(const[id,fn]of[['gas',x=>gas=x],['freno',x=>freno=x]]){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);fn(true)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>fn(false);e.oncontextmenu=ev=>ev.preventDefault()}
 function pedales(){const si=sala=='jardin'&&!!montado&&asiento==='driver'&&yo!=null;$('gas').hidden=$('freno').hidden=!si;if(!si)gas=freno=false;if(sala!='jardin'||!montado)$('tanque').hidden=$('repostar').hidden=true;if(sala!='jardin')$('vehiculo').hidden=$('pasajero').hidden=true;else if(montado&&asiento==='passenger')$('joy').hidden=true}
-function dibuja(){const t=Date.now();
+const LIQ={'Café':'#5a3218',Leche:'#f3e6d0',Chocolate:'#2e160c',Fresa:'#e8677e',Espuma:'#fffdf5'};
+const BEBIDAS=[['Capuchino',[['Café',.4],['Leche',.35],['Espuma',.25]]],['Moca',[['Café',.35],['Chocolate',.35],['Espuma',.3]]],['Batido de fresa',[['Leche',.4],['Fresa',.4],['Espuma',.2]]]];
+$('pedido').onclick=function pedir(){const[nombre,receta]=BEBIDAS[Math.random()*BEBIDAS.length|0];let capas=[],echa=null;
+hoja('Pedido: '+nombre+'\nMantén el dedo en cada ingrediente, en orden, hasta llegar a su línea:\n'+receta.map(r=>r[0]).join(' → '));
+const c=document.createElement('canvas');c.width=180;c.height=200;c.style.cssText='display:block;margin:6px auto;width:180px';$('hoja').append(c);const k=c.getContext('2d');
+const pinta=()=>{if(!c.isConnected)return;if(echa){const u=capas[capas.length-1];if(capas.reduce((n,x)=>n+x[1],0)<1.1)u[1]+=.005}
+k.clearRect(0,0,180,200);let y=190;for(const[n,h]of capas){k.fillStyle=LIQ[n];k.fillRect(45,y-h*170,90,h*170);y-=h*170}
+k.strokeStyle='#888';k.lineWidth=4;k.strokeRect(43,18,94,174);k.setLineDash([6,5]);k.lineWidth=2;let z=190;for(const[n,h]of receta){z-=h*170;k.strokeStyle=LIQ[n]=='#fffdf5'?'#c9a':LIQ[n];k.beginPath();k.moveTo(30,z);k.lineTo(150,z);k.stroke()}k.setLineDash([]);requestAnimationFrame(pinta)};
+for(const n of Object.keys(LIQ)){const b=document.createElement('button');b.textContent=n;b.style.cssText='touch-action:none;user-select:none;-webkit-user-select:none';
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);if(!capas.length||capas[capas.length-1][0]!=n)capas.push([n,0]);echa=n};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>echa=null;b.oncontextmenu=e=>e.preventDefault();$('hoja').append(b)}
+bot('hoja','Vaciar',()=>capas=[]);
+bot('hoja','Servir',()=>{const bien=capas.length==receta.length&&receta.every((r,i)=>capas[i][0]==r[0]&&Math.abs(capas[i][1]-r[1])<.12);
+if(!bien){$('msg').textContent='Casi. Vacía la taza y prueba otra vez.';return}gana(8,'Pedido servido.');hoja('¡'+nombre+' perfecto! Ganaste 8 monedas.');bot('hoja','Otro pedido',pedir);bot('hoja','Cerrar',()=>hoja())});
+bot('hoja','Cerrar',()=>hoja());pinta()};
+function dibuja(){const t=Date.now();if(sala!='jardin')$('pedido').hidden=true;
 if(obra()){jx=jy=0;for(const i of['joy','d3','puerta','vehiculo','pasajero'])$(i).hidden=true;dibujaObra();requestAnimationFrame(dibuja);return}
 const fuera=sala=='jardin',tres=(fuera||sala!='jardin')&&yo!=null&&!!window.THREE;$('joy').hidden=!(tres||fuera&&yo!=null);
 pedales();if(tres&&!m3){try{m3=crear3d()}catch(e){console.log(e);window.THREE=null}}
