@@ -371,6 +371,16 @@ const busca=k=>lista().find(o=>o.k==k)||{x:0,z:0,g:0};
 const FX=[0,1].map(()=>({gotas:Array.from({length:18},()=>caja(0,0,0,.09,.2,.09,'#4aa8e8',ins)),toalla:caja(0,0,0,1.3,.5,.12,'#f27bb0',ins)}));
 function fx(i,d,x,z,t){const f=FX[i];f.toalla.visible=d=='toallas';f.toalla.position.set(x,1.8+Math.sin(t/120)*.4,z+.6);
 f.gotas.forEach((g,n)=>{const v=(t/500+n*.137)%1,du=d=='ducha';g.visible=du||d=='lavamanos';g.position.set(x+(n%6-2.5)*(du?.25:.12),du?3.5-v*3.3:1.8-v*.6,z+(du?(n%3-1)*.35:-.7))})}
+function productoVoxel(tipo,x,y,z,g,escala=1){
+ const b=(a,c,d,w,h,f,col)=>caja(x+a*escala,y+c*escala,z+d*escala,w*escala,h*escala,f*escala,col,g);
+ const verde='#4f963d',hoja='#68ad49',madera='#9a6338';
+ if(tipo==='manzana'||tipo==='fruta'){b(0,.28,0,.52,.5,.48,'#df4540');b(0,.55,0,.16,.12,.16,'#6b4328');b(.08,.68,0,.22,.12,.16,hoja)}
+ else if(tipo==='pan'){b(0,.18,0,.7,.28,.48,'#bd7838');b(0,.38,0,.62,.24,.44,'#e9b96e');b(-.12,.48,0,.12,.08,.25,'#f5d99b');b(.12,.48,0,.12,.08,.25,'#f5d99b')}
+ else if(tipo==='bebida'){b(0,.2,0,.36,.42,.34,'#5daed0');b(0,.48,0,.3,.18,.28,'#8fd5e8');b(0,.62,0,.16,.12,.16,'#d9e6d8');b(0,.72,0,.18,.08,.18,'#c64b42');b(0,.28,.18,.22,.12,.025,'#f4e6c9')}
+ else if(tipo==='flores'){b(0,.08,0,.38,.16,.34,'#a86d43');b(0,.38,0,.08,.52,.08,verde);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;b(Math.cos(a)*.14,.68,Math.sin(a)*.14,.2,.18,.2,i%2?'#f4a8c8':'#ffd66b')}b(0,.7,0,.15,.15,.15,'#f5d46b')}
+ else if(tipo==='osito'){b(0,.28,0,.46,.48,.32,'#b98555');b(0,.62,0,.42,.38,.34,'#c99562');b(-.2,.82,0,.18,.18,.18,'#b98555');b(.2,.82,0,.18,.18,.18,'#b98555');b(-.09,.66,.18,.06,.06,.04,'#29211d');b(.09,.66,.18,.06,.06,.04,'#29211d');b(0,.56,.19,.1,.07,.04,'#e6a0a0')}
+ else if(tipo==='planta'){b(0,.13,0,.42,.24,.4,'#b86e45');b(0,.28,0,.3,.08,.3,'#5e3b2a');b(0,.52,0,.1,.5,.1,verde);b(-.18,.52,0,.32,.16,.18,hoja);b(.18,.62,0,.32,.16,.18,hoja);b(0,.8,.08,.24,.16,.22,'#75b94c')}
+}
 let movio=false;
 const RADIO={sofa:[2.2,1.3],cama:[1.8,2.4],inodoro:[1.1,1.3],lavamanos:[1.1,1.2],ducha:[1.2,1.2],toallas:[.9,1.2]},DICE={sofa:'se sentó.',cama:'se acostó.',inodoro:'se sentó en el inodoro.',lavamanos:'se está lavando las manos.',ducha:'se está bañando.',toallas:'se está secando.'};
 const PUERTAS={sala:[['cocina',-6,1,'Cocina'],['cuarto',6,1.8,'Cuarto'],['bano',6,-2,'Baño'],['jardin',0,5,'Jardín']],cocina:[['sala',6,1,'Sala']],cuarto:[['sala',-6,1.5,'Sala']],bano:[['sala',-6,1.5,'Sala']],tienda:[]};
@@ -411,13 +421,18 @@ cosas.children.forEach((g,i)=>{g.position.set(L[i].x,L[i].h||0,L[i].z);g.rotatio
 const e=[sala,W.coc,W.paso,W.serv&&W.serv.n,W.agua,arte.length,L.map(o=>o.x+','+o.z)].join();
 if(e!=ke){ke=e;extra.clear();gotas=[];
 if(sala==='tienda'){
- const colores=['#e84b3c','#f2b632','#65a94d','#8fd0e8','#d58ac4','#d9a36a'];
+ const tipos=['manzana','pan','bebida','flores','osito','planta'];
+ // Productos individuales con siluetas voxel, detalles y sombras sobre los estantes.
  for(let fila=0;fila<2;fila++)for(let col=0;col<5;col++){
-  const xx=-4.6+col*2.3,zz=fila===0?-2.2:1.3,yy=fila===0?1.65:1.65;
-  caja(xx,yy,zz,.48,.5,.48,colores[(col+fila*2)%colores.length],extra);
-  caja(xx,yy+.28,zz,.28,.12,.28,'#ffffff88',extra);
+  const xx=-4.65+col*2.3,zz=fila===0?-2.2:1.3,yy=1.5;
+  productoVoxel(tipos[(col+fila*2)%tipos.length],xx,yy,zz,extra,.78);
+  if(col===0||col===3){caja(xx,yy-.08,zz,.9,.08,.72,'#8a5a32',extra)}
  }
- for(let i=0;i<4;i++){caja(-3.8+i*1.05,.8,3.2,.55,.6,.55,colores[i],extra);caja(-3.8+i*1.05,1.15,3.2,.3,.12,.3,'#fff0c2',extra)}
+ // Canastas de fruta y plantas junto a la entrada.
+ for(let i=0;i<3;i++){caja(-4.4+i*1.25,.52,3.15,.92,.18,.78,'#a66b3c',extra);for(let j=0;j<2;j++)productoVoxel(i===0?'manzana':i===1?'pan':'planta',-4.62+i*1.25+j*.34,.62,3.15,extra,.58)}
+ // Lámparas cálidas y zona de caja.
+ for(const x of[-3,0,3]){caja(x,3.95,0,.22,.12,.22,'#8a5a32',extra);caja(x,3.78,0,.65,.12,.65,'#ffe3a0',extra)}
+ caja(3.7,1.95,3.2,.65,.08,.55,'#f5d27a',extra);
 }
 if(sala=='cocina'){const s=busca('estufa'),m2=busca('mesa');if(W.coc=='p'&&W.paso>=2){caja(s.x,1.45,s.z,1.1,.15,1.1,'#333333',extra);caja(s.x+.9,1.45,s.z,.8,.1,.15,'#333333',extra);if(W.paso>2)caja(s.x,1.57,s.z,.8,.1,.8,W.paso>3?'#c8842f':'#f6dc8a',extra)}
 if(W.coc=='p'&&W.paso<3)caja(s.x-.7,1.55,s.z,.7,.45,.7,'#f6dc8a',extra);
@@ -454,7 +469,7 @@ a.visible=true;b.visible=!!ve;if(ve){const bx=qx/20-b.position.x,bz=qy/20-b.posi
 cam.position.set(x+Math.sin(yaw)*Math.cos(pit)*11,2+Math.sin(pit)*11,z+Math.cos(yaw)*Math.cos(pit)*11);cam.lookAt(x,2,z);rn.render(sc,cam);
 $('puerta').hidden=true;if(va&&Math.hypot(wx-600,wy-392)<18){jx=jy=0;$('bola').style.transform='';ir('sala');return}if(va&&Math.hypot(wx-1040,wy-680)<34){jx=jy=0;$('bola').style.transform='';ir('tienda');return}}}}
 function dibuja(){const t=Date.now();
-const fuera=sala=='jardin'&&lista(),tres=(fuera||sala!='jardin')&&yo!=null&&!!window.THREE;$('joy').hidden=!(tres||fuera&&yo!=null);
+const fuera=sala=='jardin',tres=(fuera||sala!='jardin')&&yo!=null&&!!window.THREE;$('joy').hidden=!(tres||fuera&&yo!=null);
 if(tres&&!m3){try{m3=crear3d()}catch(e){console.log(e);window.THREE=null}}
 $('d3').hidden=!(tres&&m3);if(tres&&m3){if(!fuera)$('puerta').hidden=true;m3.cuadro(t);requestAnimationFrame(dibuja);return}
 if(fuera){pueblo(t);requestAnimationFrame(dibuja);return}$('puerta').hidden=true;
