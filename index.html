@@ -120,7 +120,52 @@ $('envia').onclick=()=>{const t=$('texto').value.trim();if(!t||yo==null)return;c
 const RC={p:[['pon',['🌾','🥚','🥛'],'🥣','Lleva harina, huevo y leche al bol'],['bate',['🥄'],'🥣','Mueve la cuchara en círculos'],['pon',['🧈','🥣'],'🍳','Mantequilla y mezcla al sartén'],['toca',[],'🥞','Toca 3 veces para voltear'],['pon',['🍯','🥓'],'🥞','Ponle miel y tocino']],
 z:[['bate',['🖐️'],'🫓','Amasa en círculos'],['pon',['🍅','🧀','🍄','🫒'],'🫓','Pon los ingredientes'],['toca',[],'🔥','Toca 3 veces para hornear']],
 s:[['pon',['🍜','🥕','🥬'],'🍲','Sobrecito y verduras a la olla'],['bate',['🥄'],'🍲','Revuelve en círculos']]};
-function cocinar(c){let n=0;const mesa=$('mesa'),mano=$('mano');$('coc').hidden=false;
+function prepararPizzaInteractiva(){
+ const mesa=$('mesa'),paso=$('cpaso');
+ $('coc').hidden=false;
+ const css=`
+ #coc{background:linear-gradient(#d9e9e5 0 34%,#b8794c 34% 38%,#e7c79c 38% 100%)!important;padding:calc(env(safe-area-inset-top,0px) + 12px) 10px 10px!important;color:#243728;overflow:auto}
+ #coc #mesa{height:68vh!important;min-height:440px;border:0!important;background:linear-gradient(180deg,#d8e9e5 0 30%,#9a603e 30% 34%,#e9cda7 34% 100%)!important;overflow:hidden;border-radius:15px;box-shadow:inset 0 0 0 2px #ffffff55;touch-action:pan-y}
+ .k-upper{height:28%;display:flex;justify-content:space-around;align-items:center;padding:8px;background:linear-gradient(90deg,#b9c9bb,#e3e8dc);border-bottom:8px solid #805337}
+ .k-window{width:28%;height:80%;background:linear-gradient(#9ed2e7 0 55%,#6eaa76 56%);border:7px solid #f5eee0;box-shadow:0 3px 6px #0003}
+ .k-cab{width:23%;height:75%;background:linear-gradient(90deg,#f4e5c8,#d5b78c);border:4px solid #9a704e;border-radius:4px;box-shadow:inset 0 0 0 2px #fff8}
+ .k-counter{position:absolute;left:0;right:0;top:29%;height:13%;background:linear-gradient(#9a603e,#6f432e);border-top:8px solid #d6a36c;border-bottom:8px solid #563621}
+ .k-work{position:absolute;left:5%;right:5%;top:44%;height:45%;border-radius:18px;background:linear-gradient(135deg,#f4e4c7,#d6b68c);box-shadow:0 5px 12px #57391e66,inset 0 0 0 3px #fff7;display:flex;align-items:center;justify-content:center;overflow:hidden}
+ .k-pizza{position:relative;width:min(58vw,260px);height:min(58vw,260px);border-radius:50%;background:radial-gradient(circle,#f4e0ad 0 68%,#d8a85c 69% 75%,#a96b36 76% 82%,#754522 83%);box-shadow:0 5px 9px #55351c88,inset 0 0 0 4px #f9e8bd;touch-action:none;overflow:hidden}
+ .k-sauce{display:none}
+ .k-cheese{display:none}
+ .k-topping{position:absolute;transform:translate(-50%,-50%);font-size:24px;filter:drop-shadow(0 2px 1px #5533);pointer-events:none}
+ #pizzaPaint{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none}
+ .k-tray{position:absolute;left:3%;right:3%;bottom:2%;height:14%;display:flex;gap:7px;align-items:center;justify-content:center;background:#fff0d8ee;border:2px solid #98633e;border-radius:13px;padding:6px;overflow-x:auto}
+ .k-item{flex:0 0 auto;min-width:58px;padding:7px 5px;border-radius:10px;background:#fff;border:2px solid #c9a77b;color:#49331f;font-size:12px;font-weight:700;touch-action:none;user-select:none}
+ .k-item:active{transform:scale(.96)}
+ .k-action{position:absolute;right:5%;top:43%;z-index:4}
+ .k-step{position:absolute;top:2%;left:4%;right:4%;font-weight:700;font-size:15px;color:#29432d;text-shadow:0 1px #fff;z-index:5}
+ .k-status{position:absolute;left:5%;top:36%;font-size:12px;color:#fff;z-index:3}
+ #csalir{border-radius:8px;font-size:15px;padding:11px 18px}
+ `;
+ let st=document.getElementById('kitchenStyle');if(!st){st=document.createElement('style');st.id='kitchenStyle';document.head.append(st)}st.textContent=css;
+ mesa.innerHTML=`<div class="k-upper"><div class="k-cab"></div><div class="k-window"></div><div class="k-cab"></div></div><div class="k-counter"></div><div class="k-step" id="kStep">Prepara tu pizza desde cero</div><div class="k-work"><div class="k-pizza" id="kPizza"><div class="k-sauce" id="kSauce"></div><div class="k-cheese" id="kCheese"></div><canvas id="pizzaPaint" width="500" height="500"></canvas><div id="kToppings"></div></div></div><div class="k-status" id="kStatus">Elige una acción para comenzar</div><div class="k-tray" id="kTray"></div><button class="k-action" id="kAction" hidden></button>`;
+ const tray=$('kTray'),pizza=$('kPizza'),sauce=$('kSauce'),cheese=$('kCheese'),toppings=$('kToppings'),paint=$('pizzaPaint'),ctx=paint.getContext('2d'),action=$('kAction'),step=$('kStep'),status=$('kStatus');
+ let stage=0,paintDown=false,last=null,added=0;
+ const setStatus=t=>status.textContent=t;
+ const items=(arr)=>{tray.innerHTML='';arr.forEach(([name,kind])=>{const b=document.createElement('div');b.className='k-item';b.textContent=name;b.dataset.kind=kind;tray.append(b);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.dataset.drag='1';b.style.opacity='.55'};b.onpointerup=e=>{b.dataset.drag='';b.style.opacity='1';const r=pizza.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;if(!inside){setStatus('Arrastra el ingrediente hasta la pizza.');return}if(kind==='sauce'){stage=Math.max(stage,2);setStatus('¡Ahora desliza tu dedo sobre la pizza para esparcir la salsa!');}
+ else if(kind==='cheese'){stage=Math.max(stage,3);setStatus('Desliza el dedo sobre la pizza para distribuir el queso.');}
+ else if(kind==='topping'){const rr=pizza.getBoundingClientRect(),x=(e.clientX-rr.left)/rr.width*100,y=(e.clientY-rr.top)/rr.height*100;const el=document.createElement('span');el.className='k-topping';el.textContent=b.dataset.label||'●';el.style.left=x+'%';el.style.top=y+'%';toppings.append(el);added++;setStatus('Ingrediente colocado. Puedes elegir más y ponerlos donde quieras.');}
+ else if(kind==='dough'){setStatus('La masa está lista. Puedes estirarla con movimientos sobre ella.');stage=Math.max(stage,1)}
+ };
+ });};
+ const toppingLabels={'Tomate':'●','Champiñón':'◉','Aceituna':'●','Pimiento':'◆','Cebolla':'◎','Pepperoni':'●','Jamón':'▰'};
+ // La masa ya está sobre la tabla: el jugador trabaja directamente sobre ella.
+ items([['Salsa tomate','sauce'],['Mozzarella','cheese'],['Tomate','topping'],['Champiñón','topping'],['Aceituna','topping'],['Pimiento','topping'],['Pepperoni','topping'],['Jamón','topping']]);
+ tray.querySelectorAll('.k-item').forEach(b=>{b.dataset.label=toppingLabels[b.textContent]||'●'});
+ pizza.addEventListener('pointerdown',e=>{if(stage<2)return;const r=pizza.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*500,y=(e.clientY-r.top)/r.height*500;if(Math.hypot(x-250,y-250)>220)return;paintDown=true;last={x,y};pizza.setPointerCapture(e.pointerId);if(stage===2){ctx.strokeStyle='#a83c28';ctx.lineWidth=35;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='#a83c28';ctx.fill()}else if(stage>=3){ctx.strokeStyle='#f4d66b';ctx.lineWidth=14;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='#f4d66b';ctx.fill()}});
+ pizza.addEventListener('pointermove',e=>{if(!paintDown)return;const r=pizza.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*500,y=(e.clientY-r.top)/r.height*500;if(Math.hypot(x-250,y-250)>220)return;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(x,y);ctx.stroke();last={x,y}});
+ pizza.addEventListener('pointerup',()=>{paintDown=false;last=null;if(stage===2){stage=3;setStatus('¡Salsa esparcida! Elige el queso y distribúyelo con el dedo.')}else if(stage>=3)setStatus('¡Muy bien! Sigue colocando tus ingredientes favoritos.')});
+ action.hidden=false;action.textContent='Hornear pizza';action.onclick=()=>{if(stage<3){setStatus('Primero añade y esparce la salsa y el queso.');return}if(added===0){setStatus('Añade al menos un ingrediente a tu pizza.');return}step.textContent='Tu pizza se está horneando…';setStatus('El horno está caliente. Espera un momento.');action.disabled=true;action.textContent='Horneando…';pizza.style.transition='filter 3s';pizza.style.filter='saturate(1.35) brightness(.92)';setTimeout(()=>{step.textContent='¡Pizza terminada!';setStatus('Puedes servirla para compartirla.');action.disabled=false;action.textContent='Servir pizza';action.onclick=()=>{mundo({serv:{c:'z',n:2},coc:null});$('coc').hidden=true;$('msg').textContent='¡Preparaste una pizza con tus propias manos!';};},3000)};
+ $('csalir').onclick=()=>$('coc').hidden=true;
+}
+function cocinar(c){if(c==='z'){prepararPizzaInteractiva();return}let n=0;const mesa=$('mesa'),mano=$('mano');$('coc').hidden=false;
 const crea=(t,x,y,px)=>{const d=document.createElement('div');d.textContent=t;d.style.cssText=`position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);font-size:${px}px;touch-action:none;user-select:none;-webkit-user-select:none`;mesa.append(d);return d};
 const sigue=()=>{mesa.textContent='';mesa.append(mano);mano.hidden=true;const p=RC[c][n++];
 if(!p){$('coc').hidden=true;mundo({serv:{c,n:2},coc:null});$('msg').textContent='¡Listo! Salieron 2 porciones.';return}
@@ -133,6 +178,7 @@ const dx=v.clientX-o.left-o.width/2,dy=v.clientY-o.top-o.height/2;
 if(tipo=='bate'&&Math.hypot(dx,dy)<130){const a=Math.atan2(dy,dx);if(antes!=null)giro+=Math.abs(Math.atan2(Math.sin(a-antes),Math.cos(a-antes)));antes=a;if(giro>12){ok=true;sigue()}}};
 e.onpointerup=()=>{mano.hidden=true;if(tipo!='pon'||ok)return;const a=e.getBoundingClientRect(),o=olla.getBoundingClientRect();if(Math.hypot(a.x+a.width/2-o.x-o.width/2,a.y+a.height/2-o.y-o.height/2)<90){ok=true;e.style.fontSize='30px';e.style.left=40+i*7+'%';e.style.top='66%';if(!--quedan)setTimeout(sigue,500)}}})};
 $('csalir').onclick=()=>$('coc').hidden=true;sigue()}
+
 let deco=false,MU={},ix=0,iz=2,ed=null,m3=null,yaw=0,pit=.5,arboles=[];
 function crear3d(){const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
 rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.outputEncoding=T.sRGBEncoding;
