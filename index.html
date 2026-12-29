@@ -33,8 +33,10 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 <div style="position:relative"><canvas id="c" width="352" height="320"></canvas><canvas id="d3" hidden style="position:absolute;left:0;top:0;height:100%"></canvas>
 <div id="gas" hidden style="position:absolute;right:14px;bottom:18px;width:78px;height:78px;border-radius:50%;background:#fff;color:#222;font:700 30px/78px system-ui;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none">▲</div>
 <div id="freno" hidden style="position:absolute;right:104px;bottom:14px;width:56px;height:56px;border-radius:50%;background:#fffc;color:#b00;font:700 22px/56px system-ui;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none">▼</div>
+<div id="tanque" hidden style="position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:14px;font:700 14px system-ui;z-index:2"></div>
 <div id="joy" hidden style="position:absolute;left:12px;bottom:16px;width:96px;height:96px;border-radius:50%;background:#fff6;border:2px solid #fff;touch-action:none"><div id="bola" style="position:absolute;left:25px;top:25px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none"></div></div></div>
 <button id="puerta" hidden>Abrir la puerta y entrar</button>
+<button id="repostar" hidden>Repostar (10 monedas)</button>
 <button id="vehiculo" hidden>Conducir vehículo</button>
 <button id="pasajero" hidden>Subirme como pasajera</button>
 <div id="nav"></div><button id="mus">Poner música</button><div id="acc"></div><div id="hoja" hidden></div>
@@ -103,7 +105,7 @@ circ('#ff6fb0',176,100,9,9);circ('#fff',176,100,4,4)}
 let gas=false,freno=false,wx=600,wy=420,jx=0,jy=0,paso=0,envio=0,conduciendo=null,montado=null,asiento=null;
 const VEHICULOS=[{id:"auto",nombre:"Automóvil negro",x:520,y:490,color:"#20242a",tipo:"auto",ang:0,driver:null,passenger:null},{id:"pasola",nombre:"Pasola rosada",x:690,y:490,color:"#ef83b5",tipo:"pasola",ang:0,driver:null,passenger:null}];
 let vehiculosListos=false;
-function guardarVehiculos(){if(yo==null)return;put('mundo/vehiculos',VEHICULOS.map(v=>({id:v.id,x:v.x,y:v.y,ang:v.ang||0,driver:v.driver??null,passenger:v.passenger??null})));}
+function guardarVehiculos(){if(yo==null)return;put('mundo/vehiculos',VEHICULOS.map(v=>({id:v.id,x:v.x,y:v.y,ang:v.ang||0,f:v.f??100,driver:v.driver??null,passenger:v.passenger??null})));}
 function ocupar(v,rol){if(!v||yo==null)return false;const otro=1-yo;if(rol==='driver'&&v.driver!=null&&v.driver!==yo)return false;if(rol==='passenger'&&(v.passenger!=null&&v.passenger!==yo||v.driver==null||v.driver===yo))return false;for(const z of VEHICULOS){if(z.driver===yo)z.driver=null;if(z.passenger===yo)z.passenger=null;}v[rol]=yo;montado=v;asiento=rol;conduciendo=rol==='driver'?v:null;wx=v.x+(rol==='passenger'?8:0);wy=v.y;aqui();guardarVehiculos();$('msg').textContent=rol==='driver'?'Tú conduces. La otra persona puede ocupar el asiento de al lado.':'Vas como pasajera. La conductora controla el vehículo.';actualizaBotonesVehiculo();return true;}
 function bajarVehiculo(){if(!montado)return;const v=montado;if(asiento==='driver'&&v.passenger!=null&&v.passenger!==yo){$('msg').textContent='La pasajera debe bajarse primero para que puedas dejar el vehículo.';return}if(asiento==='driver')v.driver=null;else v.passenger=null;conduciendo=null;montado=null;asiento=null;const lado=[[55,0],[-55,0],[0,55],[0,-55],[75,30]].find(([a,b])=>libre(v.x+a,v.y+b))||[36,24];wx=v.x+lado[0];wy=v.y+lado[1];gas=freno=false;aqui();guardarVehiculos();$('msg').textContent='Has bajado del vehículo.';actualizaBotonesVehiculo();}
 function actualizaBotonesVehiculo(){const v=montado||VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<58);const b=$('vehiculo'),p=$('pasajero');if(!b||!p)return;b.hidden=!(yo!=null&&v&&(montado||v.driver==null||v.driver===yo));p.hidden=!(yo!=null&&v&&!montado&&v.driver!=null&&v.driver!==yo&&v.passenger==null);b.textContent=montado?'Bajar del vehículo':'Conducir '+(v?.nombre||'vehículo');}
@@ -495,11 +497,11 @@ for(const v of VEHICULOS)for(const r of['driver','passenger']){const i=v[r];if(i
 if(!montado){vel=0;enAuto=false;return}
 if(!enAuto){enAuto=true;yaw=0}
 const v=montado;
-if(asiento==='driver'){const auto=v.tipo=='auto',max=auto?6:4.2;
+if(asiento==='driver'){const auto=v.tipo=='auto',max=auto?((v.f??100)>0?6:1.2):4.2;
 if(gas)vel=Math.min(max,vel+(auto?.08:.1)*k);else if(freno)vel=Math.max(-1.8,vel-(vel>0?.2:.05)*k);else vel=Math.sign(vel)*Math.max(0,Math.abs(vel)-.05*k);
 v.ang+=jx*(auto?.035:.055)*Math.min(1,Math.abs(vel)/1.5)*Math.sign(vel)*k;
 if(vel){const s=Math.sin(v.ang),c=-Math.cos(v.ang),a=v.x+s*vel*k,b=v.y+c*vel*k,l=Math.sign(vel)*(auto?44:30);
-if(libre(a,b)&&libre(a+s*l,b+c*l)&&!VEHICULOS.some(z=>z!==v&&Math.hypot(a-z.x,b-z.y)<60&&Math.hypot(a-z.x,b-z.y)<Math.hypot(v.x-z.x,v.y-z.y))){v.x=a;v.y=b}else vel=0}
+if(libre(a,b)&&libre(a+s*l,b+c*l)&&!VEHICULOS.some(z=>z!==v&&Math.hypot(a-z.x,b-z.y)<60&&Math.hypot(a-z.x,b-z.y)<Math.hypot(v.x-z.x,v.y-z.y))){v.x=a;v.y=b;if(auto)v.f=Math.max(0,(v.f??100)-Math.abs(vel*k)/400)}else vel=0}
 if((vel||movia)&&(t-guardado>200||!vel)){guardado=t;movia=!!vel;guardarVehiculos();aqui()}}
 wx=v.x;wy=v.y}
 function vehiculos3d(t){VEHICULOS.forEach((v,n)=>{const g=modelos[n],mio=montado===v&&asiento==='driver',f=mio?1:.2;g.position.x+=(v.x/20-g.position.x)*f;g.position.z+=(v.y/20-g.position.z)*f;const r=Math.PI-v.ang;g.rotation.y+=Math.atan2(Math.sin(r-g.rotation.y),Math.cos(r-g.rotation.y))*f;
@@ -508,6 +510,16 @@ d.visible=true;d.position.set(g.position.x+Math.cos(a)*lx+Math.sin(a)*lz,auto?0:
 actualizaBotonesVehiculo()}
 function camaraAuto(){const g=modelos[VEHICULOS.indexOf(montado)],a=g.rotation.y+Math.PI+yaw;let d=10;while(d>3.5&&tapa((g.position.x+Math.sin(a)*d)*20,(g.position.z+Math.cos(a)*d)*20))d-=.5;
 const meta_=new T.Vector3(g.position.x+Math.sin(a)*d,4.5+(10-d)*.6+pit*2,g.position.z+Math.cos(a)*d);cam.position.lerp(meta_,.15);cam.lookAt(g.position.x-Math.sin(a)*3,1.2,g.position.z-Math.cos(a)*3);rn.render(sc,cam)}
+(()=>{const c=(...a)=>caja(...a);arboles.push([760,440]);
+c(38,.04,23.5,7,.05,3,'#9a9a9a');for(const x of[35.4,40.6]){c(x,2.2,22.6,.3,4.4,.3,'#dddddd')}c(38,4.6,23.2,6.6,.5,3.6,'#e0453a');c(38,4.95,23.2,6.8,.2,3.8,'#ffffff');
+c(38,.9,22,1,1.8,.7,'#e0453a');c(38,1.35,22.38,.6,.5,.06,'#bfe8f5');c(38.6,1,22,.15,1,.15,'#222222');
+const l=document.createElement('canvas');l.width=256;l.height=64;const k=l.getContext('2d');k.fillStyle='#fff';k.fillRect(0,4,256,56);k.fillStyle='#b3261e';k.font='bold 34px system-ui';k.textAlign='center';k.fillText('Gasolinera',128,44);
+const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));s.scale.set(4,1,1);s.position.set(38,5.8,23);sc.add(s)})();
+const enBomba=()=>montado&&montado.tipo=='auto'&&asiento==='driver'&&Math.hypot(montado.x-760,montado.y-475)<80;
+$('repostar').onclick=()=>{if(!enBomba()||!Dok[yo])return;if((D[yo].s||0)<10){$('msg').textContent='Necesitas 10 monedas. Recoge naranjas en el huerto.';return}
+D[yo].s-=10;guardaD();montado.f=100;vel=0;guardarVehiculos();estado();$('msg').textContent='Tanque lleno ⛽ (-10 monedas)'};
+function gasolina(){const auto=montado&&montado.tipo=='auto';$('tanque').hidden=!auto;$('repostar').hidden=!(enBomba()&&Math.abs(vel)<.5&&(montado.f??100)<99);
+if(auto){const f=Math.max(0,Math.ceil(montado.f??100));$('tanque').textContent='⛽ '+f+'%'+(f<=0?' · reserva':'');$('tanque').style.background=f<20?'#e0453a':'#fff';$('tanque').style.color=f<20?'#fff':'#222'}}
 return{cuadro(t){for(const i of[0,1]){const k=D[i].o||0;if((m[i].userData.o||0)!=k){m[i].parent.remove(m[i]);const c=C[i],r=ROPA[k];m[i]=muneca(i,r?[c[0],c[1],r[0],r[1]]:c);m[i].userData.o=k}}const w=cv.clientWidth,h=cv.clientHeight;if(w&&w!=ancho){ancho=w;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 if(sala!='jardin'){interior(t);return}
 const hecha=casaCargada&&casaLista();for(const o of cabana)o.visible=hecha;
@@ -518,11 +530,11 @@ conducir(t);if(va&&!montado){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,
 const o=1-yo,q=P[o],on=t-q.t<45000,ve=on&&q.r=='jardin',qx=on&&q.wx||660,qy=on&&q.wy||420,a=m[yo],b=m[o],x=wx/20,z=wy/20;
 a.position.set(x,0,z);a.rotation.y=cara;anima(a,va,t);
 a.visible=true;b.visible=!!ve;if(ve){const bx=qx/20-b.position.x,bz=qy/20-b.position.z,anda=Math.hypot(bx,bz)>.08;if(anda)b.rotation.y=Math.atan2(bx,bz);b.position.x+=bx*.15;b.position.z+=bz*.15;anima(b,anda,t)}
-vehiculos3d(t);if(montado){$('puerta').hidden=true;camaraAuto();return}
+vehiculos3d(t);gasolina();if(montado){$('puerta').hidden=true;camaraAuto();return}
 cam.position.set(x+Math.sin(yaw)*Math.cos(pit)*11,2+Math.sin(pit)*11,z+Math.cos(yaw)*Math.cos(pit)*11);cam.lookAt(x,2,z);rn.render(sc,cam);
 $('puerta').hidden=true;if(hecha&&va&&Math.hypot(wx-600,wy-392)<18){jx=jy=0;$('bola').style.transform='';ir('sala');return}if(va&&Math.hypot(wx-1040,wy-680)<34){jx=jy=0;$('bola').style.transform='';ir('tienda');return}}}}
 for(const[id,fn]of[['gas',x=>gas=x],['freno',x=>freno=x]]){const e=$(id);e.onpointerdown=ev=>{e.setPointerCapture(ev.pointerId);fn(true)};e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>fn(false);e.oncontextmenu=ev=>ev.preventDefault()}
-function pedales(){const si=sala=='jardin'&&!!montado&&asiento==='driver'&&yo!=null;$('gas').hidden=$('freno').hidden=!si;if(!si)gas=freno=false;if(sala!='jardin')$('vehiculo').hidden=$('pasajero').hidden=true;else if(montado&&asiento==='passenger')$('joy').hidden=true}
+function pedales(){const si=sala=='jardin'&&!!montado&&asiento==='driver'&&yo!=null;$('gas').hidden=$('freno').hidden=!si;if(!si)gas=freno=false;if(sala!='jardin'||!montado)$('tanque').hidden=$('repostar').hidden=true;if(sala!='jardin')$('vehiculo').hidden=$('pasajero').hidden=true;else if(montado&&asiento==='passenger')$('joy').hidden=true}
 function dibuja(){const t=Date.now();
 if(obra()){jx=jy=0;for(const i of['joy','d3','puerta','vehiculo','pasajero'])$(i).hidden=true;dibujaObra();requestAnimationFrame(dibuja);return}
 const fuera=sala=='jardin',tres=(fuera||sala!='jardin')&&yo!=null&&!!window.THREE;$('joy').hidden=!(tres||fuera&&yo!=null);
@@ -636,7 +648,7 @@ $('c').onpointerdown=e=>{if(yo==null)return;const b=$('c').getBoundingClientRect
 if(obra()){colocarPieza(a,y);return}
 if(pose){pose='';ui()}meta=Math.max(20,Math.min(332,a));aqui()};
 if(db){db.doc('mundo/casa').onSnapshot(s=>{casaCargada=true;if(s.exists)W={...s.data()};ui2()});
-db.doc('mundo/vehiculos').onSnapshot(s=>{if(s.exists){const arr=s.data();if(Array.isArray(arr))for(const data of arr){const v=VEHICULOS.find(x=>x.id===data.id);if(v){if(!(montado?.id===v.id&&asiento==='driver')){v.x=Number(data.x)||v.x;v.y=Number(data.y)||v.y;v.ang=Number(data.ang)||0}v.driver=data.driver??null;v.passenger=data.passenger??null;if(montado?.id===v.id){montado=v;if(asiento==='passenger'){wx=v.x;wy=v.y}}}}vehiculosListos=true;actualizaBotonesVehiculo()}});
+db.doc('mundo/vehiculos').onSnapshot(s=>{if(s.exists){const arr=s.data();if(Array.isArray(arr))for(const data of arr){const v=VEHICULOS.find(x=>x.id===data.id);if(v){if(!(montado?.id===v.id&&asiento==='driver')){v.x=Number(data.x)||v.x;v.y=Number(data.y)||v.y;v.ang=Number(data.ang)||0;v.f=data.f??100}v.driver=data.driver??null;v.passenger=data.passenger??null;if(montado?.id===v.id){montado=v;if(asiento==='passenger'){wx=v.x;wy=v.y}}}}vehiculosListos=true;actualizaBotonesVehiculo()}});
 [0,1].forEach(i=>db.doc('mundo/p'+i).onSnapshot(s=>{if(s.exists)P[i]=s.data();estado()}));
 db.doc('mundo/arte').onSnapshot(s=>{if(s.exists&&String(s.data().d).startsWith('data:image/'))img.src=s.data().d});
 ['sala','cocina','cuarto','bano'].forEach(r=>db.doc('mundo/v2_'+r).onSnapshot(s=>{if(s.exists){const l=s.data().l;if(l)MU[r]=l;else delete MU[r];ui()}}));
