@@ -33,7 +33,8 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 <div style="position:relative"><canvas id="c" width="352" height="320"></canvas><canvas id="d3" hidden style="position:absolute;left:0;top:0;height:100%"></canvas>
 <div id="joy" hidden style="position:absolute;left:12px;bottom:16px;width:96px;height:96px;border-radius:50%;background:#fff6;border:2px solid #fff;touch-action:none"><div id="bola" style="position:absolute;left:25px;top:25px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none"></div></div></div>
 <button id="puerta" hidden>Abrir la puerta y entrar</button>
-<button id="vehiculo" hidden>Subir al vehículo</button>
+<button id="vehiculo" hidden>Conducir vehículo</button>
+<button id="pasajero" hidden>Subirme como pasajera</button>
 <div id="nav"></div><button id="mus">Poner música</button><div id="acc"></div><div id="hoja" hidden></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -64,7 +65,7 @@ const falla=()=>$('msg').textContent='No se pudo guardar. Revisa que tengas perm
 let cola=Promise.resolve();
 const put=(path,d)=>{if(db)cola=cola.then(()=>db.doc(path).set(d)).catch(falla)};
 const mundo=o=>{Object.assign(W,o);put('mundo/casa',W);ui()};
-const aqui=()=>{if(yo!=null)put('mundo/p'+yo,{r:sala,x:Math.round(meta),d:pose,wx:Math.round(wx),wy:Math.round(wy),ix:Math.round(ix*10)/10,iz:Math.round(iz*10)/10,t:Date.now()})};
+const aqui=()=>{if(yo!=null)put('mundo/p'+yo,{r:sala,x:Math.round(meta),d:pose,wx:Math.round(wx),wy:Math.round(wy),ix:Math.round(ix*10)/10,iz:Math.round(iz*10)/10,vehiculo:montado?.id||null,asiento:asiento||null,t:Date.now()})};
 const PL={};for(let i=3;i<8;i++){PL[i+',3']='#8a4f9e';for(let j=4;j<7;j++)PL[i+','+j]='#e08a7a'}
 for(let i=4;i<7;i++)PL[i+',2']='#8a4f9e';PL['4,5']=PL['6,5']='#bfe8f5';PL['5,5']=PL['5,6']='#6b4226';
 const lista=()=>Object.keys(PL).every(k=>(W.b||[]).includes(k));
@@ -83,37 +84,60 @@ function casita(){r('#8a4f9e',96,96,160,32);g.fillStyle='#a45cb8';g.beginPath();
 r('#8b5a4a',228,62,18,40);r('#ffd9c7',96,128,160,96);r('#6b4226',160,164,32,60);circ('#ffd66b',185,196,3,3);
 for(const a of[112,208]){r('#fff',a-4,148,40,40);r('#4aa3e8',a,152,32,32);r('#fff',a+15,152,2,32);r('#fff',a,167,32,2);r('#3f8536',a-6,190,44,8);for(let i=0;i<4;i++)circ('#ff6fb0',a+i*10+1,189,5,5)}
 circ('#ff6fb0',176,100,9,9);circ('#fff',176,100,4,4)}
-let wx=600,wy=420,jx=0,jy=0,paso=0,envio=0,conduciendo=null;
-const VEHICULOS=[{id:"auto",nombre:"Automóvil negro",x:520,y:490,color:"#20242a",tipo:"auto"},{id:"pasola",nombre:"Pasola rosada",x:690,y:490,color:"#ef83b5",tipo:"pasola"}];
+let wx=600,wy=420,jx=0,jy=0,paso=0,envio=0,conduciendo=null,montado=null,asiento=null;
+const VEHICULOS=[{id:"auto",nombre:"Automóvil negro",x:520,y:490,color:"#20242a",tipo:"auto",ang:0,driver:null,passenger:null},{id:"pasola",nombre:"Pasola rosada",x:690,y:490,color:"#ef83b5",tipo:"pasola",ang:0,driver:null,passenger:null}];
+let vehiculosListos=false;
+function guardarVehiculos(){if(yo==null)return;put('mundo/vehiculos',VEHICULOS.map(v=>({id:v.id,x:v.x,y:v.y,ang:v.ang||0,driver:v.driver??null,passenger:v.passenger??null})));}
+function ocupar(v,rol){if(!v||yo==null)return false;const otro=1-yo;if(rol==='driver'&&v.driver!=null&&v.driver!==yo)return false;if(rol==='passenger'&&(v.passenger!=null&&v.passenger!==yo||v.driver==null||v.driver===yo))return false;for(const z of VEHICULOS){if(z.driver===yo)z.driver=null;if(z.passenger===yo)z.passenger=null;}v[rol]=yo;montado=v;asiento=rol;conduciendo=rol==='driver'?v:null;wx=v.x+(rol==='passenger'?8:0);wy=v.y;aqui();guardarVehiculos();$('msg').textContent=rol==='driver'?'Tú conduces. La otra persona puede ocupar el asiento de al lado.':'Vas como pasajera. La conductora controla el vehículo.';actualizaBotonesVehiculo();return true;}
+function bajarVehiculo(){if(!montado)return;const v=montado;if(asiento==='driver'&&v.passenger!=null&&v.passenger!==yo){$('msg').textContent='La pasajera debe bajarse primero para que puedas dejar el vehículo.';return}if(asiento==='driver')v.driver=null;else v.passenger=null;conduciendo=null;montado=null;asiento=null;wx=v.x+36;wy=v.y+24;aqui();guardarVehiculos();$('msg').textContent='Has bajado del vehículo.';actualizaBotonesVehiculo();}
+function actualizaBotonesVehiculo(){const v=montado||VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<58);const b=$('vehiculo'),p=$('pasajero');if(!b||!p)return;b.hidden=!(yo!=null&&v&&(montado||v.driver==null||v.driver===yo));p.hidden=!(yo!=null&&v&&!montado&&v.driver!=null&&v.driver!==yo&&v.passenger==null);b.textContent=montado?'Bajar del vehículo':'Conducir '+(v?.nombre||'vehículo');}
 function dibujaVehiculo(v,t){g.save();g.translate(v.x,v.y);g.rotate(v.ang||0);g.fillStyle="#0004";g.beginPath();g.ellipse(0,10,v.tipo==="auto"?28:19,8,0,0,Math.PI*2);g.fill();if(v.tipo==="auto"){g.fillStyle="#171a20";g.fillRect(-27,-11,54,23);g.fillStyle="#303943";g.fillRect(-15,-17,30,12);g.fillStyle="#8fc9df";g.fillRect(-11,-15,22,8);g.fillStyle="#f8e7a5";g.fillRect(-25,-7,4,5);g.fillRect(21,-7,4,5);g.fillStyle="#111";for(const x of[-18,18]){g.beginPath();g.arc(x,11,6,0,Math.PI*2);g.fill()}}else{g.fillStyle="#17191d";for(const x of[-12,13]){g.beginPath();g.arc(x,8,6,0,Math.PI*2);g.fill()}g.fillStyle="#ef83b5";g.fillRect(-12,-5,26,8);g.fillRect(-3,-12,12,8);g.fillStyle="#f7d9e8";g.fillRect(3,-11,7,5);g.fillStyle="#ffe8a0";g.fillRect(11,-3,4,3)}g.restore()}
+function dibujaAcompanante(v,i,rol){g.save();g.translate(v.x,v.y);g.rotate(v.ang||0);let ox=v.tipo==="auto"?(rol==='driver'?-8:8):(rol==='driver'?-5:7),oy=v.tipo==="auto"?-13:(rol==='driver'?-19:-12);g.fillStyle=C[i][1];g.fillRect(ox-3,oy-8,7,7);g.fillStyle=C[i][0];g.fillRect(ox-4,oy-1,9,9);g.fillStyle=C[i][2];g.fillRect(ox-4,oy+8,9,5);g.restore()}
 const joy=$('joy'),mueve=e=>{const b=joy.getBoundingClientRect();let a=(e.clientX-b.left-b.width/2)/40,c=(e.clientY-b.top-b.height/2)/40,l=Math.hypot(a,c);if(l>1){a/=l;c/=l}jx=a;jy=c;$('bola').style.transform=`translate(${a*28}px,${c*28}px)`};
 const suelta=()=>{jx=jy=0;$('bola').style.transform='';aqui()};
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);mueve(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))mueve(e)};joy.onpointerup=joy.onpointercancel=suelta;
-$('puerta').onclick=()=>{suelta();conduciendo=null;ir('sala')};
-$('vehiculo').onclick=()=>{if(conduciendo){conduciendo=null;$('msg').textContent='Has bajado del vehículo.'}else{const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<48);if(v){conduciendo=v;wx=v.x;wy=v.y;$('msg').textContent='Estás conduciendo: usa el joystick para avanzar y girar.'}}aqui()};
+$('puerta').onclick=()=>{suelta();if(montado)bajarVehiculo();if(montado)return;ir('sala')};
+$('vehiculo').onclick=()=>{if(montado){bajarVehiculo();return}const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<58);if(!v)return;if(v.driver!=null&&v.driver!==yo){$('msg').textContent='El asiento del conductor ya está ocupado. Usa el botón para subir como pasajera.'}else ocupar(v,'driver');};
+$('pasajero').onclick=()=>{const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<70&&v.driver!=null&&v.driver!==yo&&v.passenger==null);if(v)ocupar(v,'passenger')};
 const casas=[];
 const libre=(a,b)=>!casas.some(([x,y])=>Math.abs(a-x)<58&&Math.abs(b-y)<48)&&!arboles.some(([x,y])=>Math.hypot(a-x,b-y)<22)&&!(Math.hypot(a-260,b-640)<45)&&a>20&&a<1180&&b>60&&b<880&&!(a>505&&a<695&&b>230&&b<385)&&!(a>930&&a<1030&&!(b>470&&b<560));
 const arbol=(a,b,fruta)=>{r('#7a4e2b',a-6,b-30,12,30);circ('#3f8f35',a,b-48,28,26);if(fruta)for(const[i,j]of[[-12,-52],[10,-40],[6,-60]])circ('#ff9a1f',a+i,b+j,5,5)};
 function persona(i,a,b,anda){g.save();g.translate(a,b);circ('#0003',0,0,14,4);g.translate(0,anda?-Math.abs(Math.sin(Date.now()/90))*4:0);g.scale(.7,.7);g.translate(0,-276);chica(i,0,'');g.restore()}
+function puedeMoverVehiculo(a,b){return libre(a,b)&&!VEHICULOS.some(v=>v!==conduciendo&&Math.hypot(a-v.x,b-v.y)<42)}
 function pueblo(t){const anda=Math.hypot(jx,jy)>.15;
-if(anda&&yo!=null){const velocidad=conduciendo?6.2:3.2,a=wx+jx*velocidad,b=wy+jy*velocidad;if(conduciendo){if(a>25&&a<1175)wx=a;if(b>65&&b<875)wy=b;conduciendo.x=wx;conduciendo.y=wy;conduciendo.ang=Math.atan2(jx,-jy)}else{if(libre(a,wy))wx=a;if(libre(wx,b))wy=b}if(t-envio>350){envio=t;aqui()}}
+if(anda&&yo!=null&&(!montado||asiento==='driver')){const velocidad=conduciendo?6.2:3.2,a=wx+jx*velocidad,b=wy+jy*velocidad;if(conduciendo){if(puedeMoverVehiculo(a,wy))wx=a;if(puedeMoverVehiculo(wx,b))wy=b;conduciendo.x=wx;conduciendo.y=wy;conduciendo.ang=Math.atan2(jx,-jy);if(t-envio>300){envio=t;guardarVehiculos()}}else{if(libre(a,wy))wx=a;if(libre(wx,b))wy=b}if(t-envio>350){envio=t;aqui()}}
+if(montado&&asiento==='passenger'){const v=VEHICULOS.find(z=>z.id===montado.id);if(v){wx=v.x;wy=v.y+4}}
 const cx=Math.max(0,Math.min(848,wx-176)),cy=Math.max(0,Math.min(580,wy-190));
 g.save();g.translate(-cx,-cy);
 r('#6cc253',0,0,1200,900);for(let i=0;i<150;i++)r('#58ad42',i*137%1200,i*89%900,10,5);
-r('#d9bd8a',0,490,1200,56);r('#d9bd8a',574,374,52,460);r('#d9bd8a',150,720,780,44);
+// Calles principales: calzada, bordes de piedra y marcas para orientar la conducción.
+r('#b7a58a',0,482,1200,72);r('#62676d',0,490,1200,56);r('#b7a58a',566,374,68,460);r('#62676d',574,374,52,460);r('#b7a58a',150,712,780,60);r('#62676d',150,720,780,44);
+for(let x=18;x<1200;x+=76)r('#f4e5b5',x,516,38,3);
+for(let y=390;y<834;y+=74)r('#f4e5b5',598,y,3,34);
+for(let x=180;x<920;x+=76)r('#f4e5b5',x,740,38,3);
+// Cruce peatonal y puente sobre el río.
+for(let i=0;i<6;i++)r('#f6f0df',548+i*12,474,7,32);
 r('#4aa8e8',930,0,100,900);for(let i=0;i<14;i++)r('#fff6',945+i*29%60,(i*71+t/30)%900,18,3);r('#a9743f',920,486,120,64);
+// Estacionamiento inicial, conectado a la calle transversal.
+r('#b7a58a',716,574,184,126);r('#62676d',724,582,168,110);r('#f4e5b5',730,590,156,3);
+for(let i=0;i<4;i++){r('#f4e5b5',740+i*38,600,2,78);r('#f4e5b5',746+i*38,600,24,2)}
+txt('ESTACIONAMIENTO',808,690);
+// Reserva visual para futuras tiendas y el mall; todavía no es un edificio visitable.
+r('#9cbd78',1050,590,130,170);r('#7b9d5b',1050,590,130,170);
+g.strokeStyle='#f5e8c7';g.lineWidth=3;g.setLineDash([8,6]);g.strokeRect(1060,600,110,65);g.strokeRect(1060,680,110,65);g.setLineDash([]);
+txt('FUTURAS TIENDAS',1115,580);txt('MALL',1115,640);txt('COMERCIOS',1115,720);
 r('#eadfc2',150,590,240,110);circ('#bbb',270,645,34,22);circ('#4aa8e8',270,640,24,14);txt('Plaza',270,690);
 g.save();g.translate(424,150);casita();g.restore();
 for(let i=0;i<9;i++)arbol(80+(i%3)*90,160+Math.floor(i/3)*110,true);txt('Huerto de naranjas',170,90);
 for(const[a,b]of[[420,200],[800,180],[860,380],[470,840],[740,650],[1100,250],[1130,720],[60,800]])arbol(a,b);
 for(let i=0;i<40;i++)circ(['#ff6fb0','#ffd66b','#fff'][i%3],700+i%10*18,810+Math.floor(i/10)*16,4,4);
 if(yo!=null){const o=1-yo,q=P[o],ve=q.r=='jardin'&&q.wx&&t-q.t<45000;
-if(ve)persona(o,q.wx,q.wy,false);if(conduciendo)dibujaVehiculo(conduciendo,t);else persona(yo,wx,wy,anda)}
-for(const v of VEHICULOS)if(v!==conduciendo)dibujaVehiculo(v,t);
+if(ve&&!q.vehiculo)persona(o,q.wx,q.wy,false);if(!montado)persona(yo,wx,wy,anda)}
+for(const v of VEHICULOS){dibujaVehiculo(v,t);if(v.driver!=null)dibujaAcompanante(v,v.driver,'driver');if(v.passenger!=null)dibujaAcompanante(v,v.passenger,'passenger')}
 g.restore();
 $('puerta').hidden=!(yo!=null&&Math.hypot(wx-600,wy-400)<60);
 const cercaVeh=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<48);
-$('vehiculo').hidden=!(yo!=null&&(conduciendo||cercaVeh));$('vehiculo').textContent=conduciendo?'Bajarse del vehículo':'Conducir '+(cercaVeh?cercaVeh.nombre:'')}
+actualizaBotonesVehiculo()}
 const ROPA=[null,['#e0314f','#7a1f30'],['#3f8f78','#22584a'],['#ffd66b','#c9973a'],['#a45cb8','#5e2f70'],['#ffffff','#4aa3e8']],RN=['Original','Rojo','Verde','Amarillo','Lila','Blanco y azul'];
 let D=[{},{}],Dok=[false,false],MS=[],nuevos=0;
 const guardaD=()=>put('mundo/d'+yo,D[yo]);
@@ -498,6 +522,7 @@ $('c').onpointerdown=e=>{if(yo==null)return;const b=$('c').getBoundingClientRect
 const k=Math.floor(a/32)+','+Math.floor(y/32);
 if(sala=='jardin'&&PL[k]&&!(W.b||[]).includes(k))mundo({b:[...(W.b||[]),k]});if(pose){pose='';ui()}meta=Math.max(20,Math.min(332,a));aqui()};
 if(db){db.doc('mundo/casa').onSnapshot(s=>{if(s.exists){W={...s.data()};ui2()}});
+db.doc('mundo/vehiculos').onSnapshot(s=>{if(s.exists){const arr=s.data();if(Array.isArray(arr))for(const data of arr){const v=VEHICULOS.find(x=>x.id===data.id);if(v){v.x=Number(data.x)||v.x;v.y=Number(data.y)||v.y;v.ang=Number(data.ang)||0;v.driver=data.driver??null;v.passenger=data.passenger??null;if(montado?.id===v.id){montado=v;if(asiento==='passenger'){wx=v.x;wy=v.y}}}}vehiculosListos=true;actualizaBotonesVehiculo()}});
 [0,1].forEach(i=>db.doc('mundo/p'+i).onSnapshot(s=>{if(s.exists)P[i]=s.data();estado()}));
 db.doc('mundo/arte').onSnapshot(s=>{if(s.exists&&String(s.data().d).startsWith('data:image/'))img.src=s.data().d});
 ['sala','cocina','cuarto','bano'].forEach(r=>db.doc('mundo/v2_'+r).onSnapshot(s=>{if(s.exists){const l=s.data().l;if(l)MU[r]=l;else delete MU[r];ui()}}));
@@ -506,7 +531,7 @@ let primera=true;db.collection('mensajes').onSnapshot(s=>{const n=MS.length;MS=s
 db.collection('cartas').onSnapshot(s=>{L=s.docs.map(d=>d.data());avisar()});
 setInterval(()=>{if(!document.hidden)aqui()},20000);setInterval(estado,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)aqui()})}
 function ui2(){ui()}
-function estado(){if(yo==null)return;const q=P[1-yo],on=Date.now()-q.t<45000,LU={jardin:'el jardín',sala:'la sala',cocina:'la cocina',cuarto:'el cuarto',bano:'el baño'};$('estado').textContent=on?'🟢 '+N[1-yo]+' está activa, en '+LU[q.r]:'⚪ '+N[1-yo]+' no está activa';$('estado').textContent+=' · 🪙 '+(D[yo].s||0)}
+function estado(){if(yo==null)return;const q=P[1-yo],on=Date.now()-q.t<45000,LU={jardin:'el jardín',sala:'la sala',cocina:'la cocina',cuarto:'el cuarto',bano:'el baño'};$('estado').textContent=on?'🟢 '+N[1-yo]+' está activa, en '+(q.vehiculo?'el '+(q.vehiculo==='auto'?'automóvil':'pasola')+' ('+(q.asiento==='driver'?'conduciendo':'de pasajera')+')':LU[q.r]):'⚪ '+N[1-yo]+' no está activa';$('estado').textContent+=' · 🪙 '+(D[yo].s||0)}
 let au=null,son=null,nota=0;
 $('mus').onclick=()=>{if(son){clearInterval(son);son=null;$('mus').textContent='Poner música';return}
 au=au||new (window.AudioContext||window.webkitAudioContext)();au.resume();$('mus').textContent='Quitar música';
