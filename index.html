@@ -299,6 +299,8 @@ if(!dedo||e.pointerId!=dedo[2])return;yaw-=(e.clientX-dedo[0])*.012;pit=Math.max
 cv.onpointerup=cv.onpointercancel=()=>{if(arr){put('mundo/v2_'+sala,{l:MU[sala]});arr=null}dedo=null};
 let cara=0,ancho=0;
 const ins=new T.Scene();ins.background=new T.Color('#2c4a2e');ins.add(new T.HemisphereLight('#fff6e8','#8a7a60',1));
+const tvCanvas=document.createElement('canvas');tvCanvas.width=256;tvCanvas.height=144;const tvCtx=tvCanvas.getContext('2d');const tvTexture=new T.CanvasTexture(tvCanvas);tvTexture.magFilter=T.NearestFilter;tvTexture.minFilter=T.NearestFilter;
+function pintaTele(t){const q=tvCtx,v=+W.tv||0;q.clearRect(0,0,256,144);q.fillStyle='#101820';q.fillRect(0,0,256,144);if(v===1){const grad=q.createLinearGradient(0,0,0,144);grad.addColorStop(0,'#8ed4ed');grad.addColorStop(1,'#f6d9a2');q.fillStyle=grad;q.fillRect(0,0,256,144);q.fillStyle='#ffe28a';q.beginPath();q.arc(205,35,19,0,Math.PI*2);q.fill();q.fillStyle='#76ad70';q.beginPath();q.moveTo(0,104);q.quadraticCurveTo(65,52,128,104);q.quadraticCurveTo(190,45,256,98);q.lineTo(256,144);q.lineTo(0,144);q.fill();q.fillStyle='#477e55';q.fillRect(0,119,256,25);q.fillStyle='#fff';q.font='bold 13px system-ui';q.fillText('UN MOMENTO TRANQUILO',12,22)}else if(v===2){q.fillStyle='#5b6b75';q.fillRect(0,0,256,144);q.fillStyle='#26323b';q.beginPath();q.moveTo(78,0);q.lineTo(178,0);q.lineTo(244,144);q.lineTo(12,144);q.closePath();q.fill();q.strokeStyle='#f6d66b';q.setLineDash([12,10]);q.lineWidth=3;q.beginPath();q.moveTo(128,0);q.lineTo(128,144);q.stroke();q.setLineDash([]);const x=28+((t/12)%180);q.fillStyle='#e85a58';q.fillRect(x,100,28,17);q.fillStyle='#222';q.fillRect(x+4,96,19,8);q.fillStyle='#fff';for(const a of[x+5,x+22]){q.beginPath();q.arc(a,119,5,0,7);q.fill()}q.fillStyle='#fff';q.font='bold 14px system-ui';q.fillText('CARRERAS',12,20)}else if(v===3){q.fillStyle='#f6e9ce';q.fillRect(0,0,256,144);const cols=['#ef6b79','#6e9fd0','#f4c85b','#70a879'];for(let i=0;i<16;i++){const x=(i%4)*64,y=Math.floor(i/4)*36,off=Math.sin(t/350+i)*5;q.fillStyle=cols[i%4];q.fillRect(x+5+off,y+4,48,27);q.fillStyle='#ffffff88';q.fillRect(x+9+off,y+7,13,4)}q.fillStyle='#243728';q.font='bold 13px system-ui';q.fillText('JUEGO DE COLORES',12,137)}else{q.fillStyle='#293b4b';q.fillRect(0,0,256,144);q.fillStyle='#f6d9a2';q.font='bold 18px system-ui';q.textAlign='center';q.fillText('NUESTRA CASITA',128,66);q.font='12px system-ui';q.fillText('Elige algo para ver juntas',128,88);q.textAlign='left'}tvTexture.needsUpdate=true;}
 const PAL=['#f27bb0','#1f3568','#3f8f78','#e0314f','#ffd66b','#a45cb8','#ffffff','#9a6a3c'];
 /* pieza: ancho,alto,fondo,x,y,z,color (null = color elegido) */
 const F={bloque:[[1,1,1,0,.5,0]],sofa:[[4,.8,1.6,0,.4,0],[4,1.4,.4,0,1,-.6],[.4,1.2,1.6,-2,.6,0],[.4,1.2,1.6,2,.6,0]],
@@ -352,7 +354,7 @@ for(const[w,x,z,g]of[[12,0,-5,0],[10,-6,0,Math.PI/2],[10,6,0,-Math.PI/2],[12,0,5
 caja(2.8,2.6,-4.98,1.8,1.6,.05,'#4aa3e8',casco);caja(2.8,2.6,-4.93,.12,1.6,.05,'#ffffff',casco)}
 const L=lista(),k=sala+L.map(o=>o.k+o.c).join()+[W.tv,ed];
 if(k!=hecho){hecho=k;cosas.clear();L.forEach((o,i)=>{const g=new T.Group();for(const[w,h,d,x,y,z,c]of F[o.k]){const col=o.k=='tele'&&y>1&&+W.tv?['#4aa3e8','#e0457b','#4f9d45'][W.tv-1]:c||PAL[o.c];caja(x,y,z,w,h,d,col,g)}
-if(i===ed)caja(0,.04,0,2.2,.05,2.2,'#ffd66b',g);cosas.add(g)})}
+if(o.k==='tele'){const pantalla=new T.Mesh(new T.PlaneGeometry(2.55,1.45),new T.MeshBasicMaterial({map:tvTexture}));pantalla.position.set(0,1.75,.081);g.add(pantalla)}if(i===ed)caja(0,.04,0,2.2,.05,2.2,'#ffd66b',g);cosas.add(g)})}
 cosas.children.forEach((g,i)=>{g.position.set(L[i].x,L[i].h||0,L[i].z);g.rotation.y=L[i].g*Math.PI/2});
 const e=[sala,W.coc,W.paso,W.serv&&W.serv.n,W.agua,arte.length,L.map(o=>o.x+','+o.z)].join();
 if(e!=ke){ke=e;extra.clear();gotas=[];
@@ -362,7 +364,7 @@ if(W.coc=='s'){caja(s.x,1.8,s.z,1.2,.9,1.2,'#1a1a1a',extra);if(W.paso)caja(s.x,2
 if(W.serv)for(let i=0;i<W.serv.n;i++){const x=m2.x-.5+i;caja(x,1.15,m2.z,.8,.08,.8,'#ffffff',extra);caja(x,1.32,m2.z,.5,.25,.5,W.serv.c=='p'?'#c8842f':W.serv.c=='z'?'#e0533a':'#e8a13a',extra)}}
 if(sala=='bano'&&W.agua){const s=busca('ducha');for(let i=0;i<24;i++)gotas.push(caja(s.x-.9+i*7%12*.07,0,s.z-.9+i*5%12*.07,.05,.25,.05,'#4aa8e8',extra))}
 if(sala=='cuarto'&&arte){const tx=new T.TextureLoader().load(arte);tx.encoding=T.sRGBEncoding;const q=new T.Mesh(new T.PlaneGeometry(2.6,1.8),new T.MeshBasicMaterial({map:tx}));q.position.set(-1,2.6,-4.9);extra.add(q)}}
-gotas.forEach((g,i)=>g.position.y=3.2-((t/300+i*.13)%1)*3);
+gotas.forEach((g,i)=>g.position.y=3.2-((t/300+i*.13)%1)*3);if(sala==='sala')pintaTele(t);
 const va=Math.hypot(jx,jy)>.15;
 if(va){const s=Math.sin(yaw),c=Math.cos(yaw),dx=jx*c+jy*s,dz=-jx*s+jy*c,lim=(v,n)=>Math.max(-n,Math.min(n,v));
 {if(pose){pose='';ui()}ix=lim(ix+dx*.09,5.4);iz=lim(iz+dz*.09,4.5);cara=Math.atan2(dx,dz);if(t-envio>350){envio=t;aqui()}if(cruza())return}}
@@ -463,7 +465,7 @@ $('msg').textContent='Toca un objeto y arrástralo con el dedo.';A('Restaurar es
 const di=s=>{$('msg').textContent=N[yo]+s},m=M(),o=1-yo,lb=W.libro||'sala';
 if(m[yo]){A({p:'Comer pancakes',z:'Comer pizza',s:'Tomar la sopa'}[m[yo]],()=>{mano(yo,null);di(' comió. ¡Qué rico!')});if(!m[o])A('Dárselo a '+N[o],()=>{const n=[...m];n[o]=n[yo];n[yo]=null;mundo({m:n})})}
 if(sala=='sala'){if(window.THREE){}else if(pose)A('Levantarme',()=>pon(''));else A('Sentarme en el mueble',()=>pon('sofa'));
-[['Ver tele',1],['Jugar carreras',2],['Jugar cuadritos',3]].forEach(([n,v])=>{if(+W.tv!=v)A(n,()=>mundo({tv:v}))});if(W.tv)A('Apagar tele',()=>mundo({tv:0}))}
+[['Ver televisión',1],['Ver carreras',2],['Ver juego de colores',3]].forEach(([n,v])=>{if(+W.tv!=v)A(n,()=>mundo({tv:v}))});if(W.tv)A('Apagar tele',()=>mundo({tv:0}))}
 if(sala=='cuarto'){if(window.THREE){}else if(pose)A('Despertar',()=>pon(''));else A('Acostarme a dormir',()=>pon('cama'));A('Pintar un cuadro',pintar)}
 if(sala=='bano'&&!window.THREE){A(W.agua?'Cerrar la ducha':'Bañarme',()=>{mundo({agua:!W.agua})});A('Usar el inodoro',()=>di(' usó el inodoro.'));A('Lavarme las manos',()=>di(' se lavó las manos con jabón.'));A('Secarme con la toalla',()=>di(' quedó sequita.'))}
 if(sala=='cocina'){const q=W.serv;if(q&&q.n){if(!m[yo])A('Coger un '+(q.c=='p'?'plato':'bowl'),()=>mano(yo,q.c,{serv:{c:q.c,n:q.n-1}}));if(!m[o])A('Darle uno a '+N[o],()=>mano(o,q.c,{serv:{c:q.c,n:q.n-1}}))}
