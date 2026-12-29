@@ -33,6 +33,7 @@ textarea{width:100%;height:130px;font:16px system-ui;background:var(--card);colo
 <div style="position:relative"><canvas id="c" width="352" height="320"></canvas><canvas id="d3" hidden style="position:absolute;left:0;top:0;height:100%"></canvas>
 <div id="joy" hidden style="position:absolute;left:12px;bottom:16px;width:96px;height:96px;border-radius:50%;background:#fff6;border:2px solid #fff;touch-action:none"><div id="bola" style="position:absolute;left:25px;top:25px;width:42px;height:42px;border-radius:50%;background:#fff;pointer-events:none"></div></div></div>
 <button id="puerta" hidden>Abrir la puerta y entrar</button>
+<button id="vehiculo" hidden>Subir al vehículo</button>
 <div id="nav"></div><button id="mus">Poner música</button><div id="acc"></div><div id="hoja" hidden></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -82,17 +83,20 @@ function casita(){r('#8a4f9e',96,96,160,32);g.fillStyle='#a45cb8';g.beginPath();
 r('#8b5a4a',228,62,18,40);r('#ffd9c7',96,128,160,96);r('#6b4226',160,164,32,60);circ('#ffd66b',185,196,3,3);
 for(const a of[112,208]){r('#fff',a-4,148,40,40);r('#4aa3e8',a,152,32,32);r('#fff',a+15,152,2,32);r('#fff',a,167,32,2);r('#3f8536',a-6,190,44,8);for(let i=0;i<4;i++)circ('#ff6fb0',a+i*10+1,189,5,5)}
 circ('#ff6fb0',176,100,9,9);circ('#fff',176,100,4,4)}
-let wx=600,wy=420,jx=0,jy=0,paso=0,envio=0;
+let wx=600,wy=420,jx=0,jy=0,paso=0,envio=0,conduciendo=null;
+const VEHICULOS=[{id:"auto",nombre:"Automóvil negro",x:520,y:490,color:"#20242a",tipo:"auto"},{id:"pasola",nombre:"Pasola rosada",x:690,y:490,color:"#ef83b5",tipo:"pasola"}];
+function dibujaVehiculo(v,t){g.save();g.translate(v.x,v.y);g.rotate(v.ang||0);g.fillStyle="#0004";g.beginPath();g.ellipse(0,10,v.tipo==="auto"?28:19,8,0,0,Math.PI*2);g.fill();if(v.tipo==="auto"){g.fillStyle="#171a20";g.fillRect(-27,-11,54,23);g.fillStyle="#303943";g.fillRect(-15,-17,30,12);g.fillStyle="#8fc9df";g.fillRect(-11,-15,22,8);g.fillStyle="#f8e7a5";g.fillRect(-25,-7,4,5);g.fillRect(21,-7,4,5);g.fillStyle="#111";for(const x of[-18,18]){g.beginPath();g.arc(x,11,6,0,Math.PI*2);g.fill()}}else{g.fillStyle="#17191d";for(const x of[-12,13]){g.beginPath();g.arc(x,8,6,0,Math.PI*2);g.fill()}g.fillStyle="#ef83b5";g.fillRect(-12,-5,26,8);g.fillRect(-3,-12,12,8);g.fillStyle="#f7d9e8";g.fillRect(3,-11,7,5);g.fillStyle="#ffe8a0";g.fillRect(11,-3,4,3)}g.restore()}
 const joy=$('joy'),mueve=e=>{const b=joy.getBoundingClientRect();let a=(e.clientX-b.left-b.width/2)/40,c=(e.clientY-b.top-b.height/2)/40,l=Math.hypot(a,c);if(l>1){a/=l;c/=l}jx=a;jy=c;$('bola').style.transform=`translate(${a*28}px,${c*28}px)`};
 const suelta=()=>{jx=jy=0;$('bola').style.transform='';aqui()};
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);mueve(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))mueve(e)};joy.onpointerup=joy.onpointercancel=suelta;
-$('puerta').onclick=()=>{suelta();ir('sala')};
+$('puerta').onclick=()=>{suelta();conduciendo=null;ir('sala')};
+$('vehiculo').onclick=()=>{if(conduciendo){conduciendo=null;$('msg').textContent='Has bajado del vehículo.'}else{const v=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<48);if(v){conduciendo=v;wx=v.x;wy=v.y;$('msg').textContent='Estás conduciendo: usa el joystick para avanzar y girar.'}}aqui()};
 const casas=[];
 const libre=(a,b)=>!casas.some(([x,y])=>Math.abs(a-x)<58&&Math.abs(b-y)<48)&&!arboles.some(([x,y])=>Math.hypot(a-x,b-y)<22)&&!(Math.hypot(a-260,b-640)<45)&&a>20&&a<1180&&b>60&&b<880&&!(a>505&&a<695&&b>230&&b<385)&&!(a>930&&a<1030&&!(b>470&&b<560));
 const arbol=(a,b,fruta)=>{r('#7a4e2b',a-6,b-30,12,30);circ('#3f8f35',a,b-48,28,26);if(fruta)for(const[i,j]of[[-12,-52],[10,-40],[6,-60]])circ('#ff9a1f',a+i,b+j,5,5)};
 function persona(i,a,b,anda){g.save();g.translate(a,b);circ('#0003',0,0,14,4);g.translate(0,anda?-Math.abs(Math.sin(Date.now()/90))*4:0);g.scale(.7,.7);g.translate(0,-276);chica(i,0,'');g.restore()}
 function pueblo(t){const anda=Math.hypot(jx,jy)>.15;
-if(anda&&yo!=null){const a=wx+jx*3.2,b=wy+jy*3.2;if(libre(a,wy))wx=a;if(libre(wx,b))wy=b;if(t-envio>350){envio=t;aqui()}}
+if(anda&&yo!=null){const velocidad=conduciendo?6.2:3.2,a=wx+jx*velocidad,b=wy+jy*velocidad;if(conduciendo){if(a>25&&a<1175)wx=a;if(b>65&&b<875)wy=b;conduciendo.x=wx;conduciendo.y=wy;conduciendo.ang=Math.atan2(jx,-jy)}else{if(libre(a,wy))wx=a;if(libre(wx,b))wy=b}if(t-envio>350){envio=t;aqui()}}
 const cx=Math.max(0,Math.min(848,wx-176)),cy=Math.max(0,Math.min(580,wy-190));
 g.save();g.translate(-cx,-cy);
 r('#6cc253',0,0,1200,900);for(let i=0;i<150;i++)r('#58ad42',i*137%1200,i*89%900,10,5);
@@ -104,9 +108,12 @@ for(let i=0;i<9;i++)arbol(80+(i%3)*90,160+Math.floor(i/3)*110,true);txt('Huerto 
 for(const[a,b]of[[420,200],[800,180],[860,380],[470,840],[740,650],[1100,250],[1130,720],[60,800]])arbol(a,b);
 for(let i=0;i<40;i++)circ(['#ff6fb0','#ffd66b','#fff'][i%3],700+i%10*18,810+Math.floor(i/10)*16,4,4);
 if(yo!=null){const o=1-yo,q=P[o],ve=q.r=='jardin'&&q.wx&&t-q.t<45000;
-if(ve)persona(o,q.wx,q.wy,false);persona(yo,wx,wy,anda)}
+if(ve)persona(o,q.wx,q.wy,false);if(conduciendo)dibujaVehiculo(conduciendo,t);else persona(yo,wx,wy,anda)}
+for(const v of VEHICULOS)if(v!==conduciendo)dibujaVehiculo(v,t);
 g.restore();
-$('puerta').hidden=!(yo!=null&&Math.hypot(wx-600,wy-400)<60)}
+$('puerta').hidden=!(yo!=null&&Math.hypot(wx-600,wy-400)<60);
+const cercaVeh=VEHICULOS.find(v=>Math.hypot(wx-v.x,wy-v.y)<48);
+$('vehiculo').hidden=!(yo!=null&&(conduciendo||cercaVeh));$('vehiculo').textContent=conduciendo?'Bajarse del vehículo':'Conducir '+(cercaVeh?cercaVeh.nombre:'')}
 const ROPA=[null,['#e0314f','#7a1f30'],['#3f8f78','#22584a'],['#ffd66b','#c9973a'],['#a45cb8','#5e2f70'],['#ffffff','#4aa3e8']],RN=['Original','Rojo','Verde','Amarillo','Lila','Blanco y azul'];
 let D=[{},{}],Dok=[false,false],MS=[],nuevos=0;
 const guardaD=()=>put('mundo/d'+yo,D[yo]);
@@ -381,10 +388,8 @@ fx(i,d,g.position.x,g.position.z,t);
 if(d=='cama'){const s=busca('cama');g.position.set(s.x+(i?.6:-.6),1.3,s.z+1);g.rotation.set(-Math.PI/2,0,0)}};
 pon(yo,ix,iz,pose,va&&ed==null);if(ve)pon(o,on?q.ix||0:2.5,on?q.iz||0:-1,on?q.d:'',false);else fx(o,'',0,0,t);
 const d=10,p=Math.max(.45,pit);cam.position.set(Math.sin(yaw)*Math.cos(p)*d+ix*.4,1+Math.sin(p)*d,Math.cos(yaw)*Math.cos(p)*d+iz*.4);cam.lookAt(ix*.4,1,iz*.4);rn.render(ins,cam)}
-const cosecha={};
 return{cuadro(t){for(const i of[0,1]){const k=D[i].o||0;if((m[i].userData.o||0)!=k){m[i].parent.remove(m[i]);const c=C[i],r=ROPA[k];m[i]=muneca(i,r?[c[0],c[1],r[0],r[1]]:c);m[i].userData.o=k}}const w=cv.clientWidth,h=cv.clientHeight;if(w&&w!=ancho){ancho=w;rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 if(sala!='jardin'){interior(t);return}
-for(let i=0;i<9;i++){const x=(4+(i%3)*4.5)*20,y=(7+Math.floor(i/3)*5)*20;if(Math.hypot(wx-x,wy-y)<36&&!(t-cosecha[i]<60000)){cosecha[i]=t;gana(5,'Recogiste naranjas.')}}
 for(const v of vec){const cerca=Math.hypot(wx/20-v.g.position.x,wy/20-v.g.position.z)<2.5,x=v.x+Math.sin(t/4000+v.r)*v.r;
 if(!cerca){v.g.rotation.y=x>v.g.position.x?1.57:-1.57;v.g.position.set(x,0,v.z)}else{v.g.rotation.y=Math.atan2(wx/20-v.g.position.x,wy/20-v.g.position.z);if(dicho!=v.n){dicho=v.n;$('msg').textContent=v.n+': '+v.f}}anima(v.g,!cerca,t)}sc.add(m[0],m[1]);for(const g of m)g.rotation.x=g.rotation.z=0;
 const va=Math.hypot(jx,jy)>.15;
@@ -446,12 +451,21 @@ const ir=s=>{sala=s;pose='';ed=null;deco=false;ix=0;iz=2;x=meta=170;hoja();aqui(
 const pon=d=>{pose=d;aqui();ui()};
 const mano=(i,c,extra)=>{const m=[...M()];m[i]=c;mundo({m,...extra})};
 const REC={p:['Sacar harina, huevos y leche','Batir en la batidora','Echar la mezcla en el sartén','Voltear','Servir en 2 platos'],s:['Echar el sobrecito de sopa','Echar las verduras','Servir en 2 bowls']};
+function recogerNaranjas(){
+ if(yo==null||sala!=='jardin')return;
+ const arbolesHuerto=Array.from({length:9},(_,i)=>({i,x:(4+(i%3)*4.5)*20,y:(7+Math.floor(i/3)*5)*20}));
+ const cerca=arbolesHuerto.map(a=>({...a,d:Math.hypot(wx-a.x,wy-a.y)})).sort((a,b)=>a.d-b.d)[0];
+ if(!cerca||cerca.d>58){$('msg').textContent='Acércate a uno de los naranjos del huerto para recoger sus frutos.';return}
+ const recogidas=D[yo].h||{};const ultima=+recogidas[cerca.i]||0;
+ if(Date.now()-ultima<60000){const faltan=Math.ceil((60000-(Date.now()-ultima))/1000);$('msg').textContent='Este naranjo necesita un poco más de tiempo. Vuelve en '+faltan+' segundos.';return}
+ recogidas[cerca.i]=Date.now();D[yo].h=recogidas;gana(5,'Recogiste naranjas del huerto.');guardaD();
+}
 function ui(){$('nav').textContent=$('acc').textContent='';$('mas').hidden=sala=='jardin'||yo==null;if($('mas').hidden)$('deco').hidden=true;
 $('mas').onclick=()=>$('deco').hidden=!$('deco').hidden;$('deco').onclick=()=>{$('deco').hidden=true;deco=true;pose='';ui()};
 if(yo==null){$('msg').textContent='¿Quién eres?';N.forEach((n,i)=>bot('acc',n,()=>{yo=i;set('yo',i);aqui();ui();avisar()}));return}
 $('msg').textContent=db?'Toca la pantalla para caminar.':'Aquí no se puede compartir: inicia sesión y abre el juego otra vez.';
 bot('nav','Cambiar personaje',()=>{put('mundo/p'+yo,{t:0});yo=null;pose='';$('estado').textContent='';hoja();ui();avisar()});
-if(sala=='jardin'){bot('acc','Escribir carta',escribir);bot('acc','Leer cartas',leer);if(lista())bot('nav','Construir la casa de nuevo',()=>mundo({b:[]}));if(lista())$('msg').textContent='Camina con el círculo blanco y desliza para girar. Camina hasta la puerta para entrar.';else $('msg').textContent='Toca los cuadros para armar la casa.';
+if(sala=='jardin'){bot('acc','Escribir carta',escribir);bot('acc','Leer cartas',leer);bot('acc','Recoger naranjas',recogerNaranjas);if(lista())bot('nav','Construir la casa de nuevo',()=>mundo({b:[]}));if(lista())$('msg').textContent='Camina con el círculo blanco y desliza para girar. Camina hasta la puerta para entrar.';else $('msg').textContent='Toca los cuadros para armar la casa.';
 return}
 [['sala','Sala'],['cocina','Cocina'],['cuarto','Cuarto'],['bano','Baño'],['jardin','Jardín']].forEach(([s,n])=>{if(s!=sala&&!window.THREE)bot('nav',n,()=>ir(s))});
 const A=(s,f)=>bot('acc',s,f);
@@ -467,7 +481,7 @@ if(m[yo]){A({p:'Comer pancakes',z:'Comer pizza',s:'Tomar la sopa'}[m[yo]],()=>{m
 if(sala=='sala'){if(window.THREE){}else if(pose)A('Levantarme',()=>pon(''));else A('Sentarme en el mueble',()=>pon('sofa'));
 [['Ver televisión',1],['Ver carreras',2],['Ver juego de colores',3]].forEach(([n,v])=>{if(+W.tv!=v)A(n,()=>mundo({tv:v}))});if(W.tv)A('Apagar tele',()=>mundo({tv:0}))}
 if(sala=='cuarto'){if(window.THREE){}else if(pose)A('Despertar',()=>pon(''));else A('Acostarme a dormir',()=>pon('cama'));A('Pintar un cuadro',pintar)}
-if(sala=='bano'&&!window.THREE){A(W.agua?'Cerrar la ducha':'Bañarme',()=>{mundo({agua:!W.agua})});A('Usar el inodoro',()=>di(' usó el inodoro.'));A('Lavarme las manos',()=>di(' se lavó las manos con jabón.'));A('Secarme con la toalla',()=>di(' quedó sequita.'))}
+if(sala=='bano'){A(W.agua?'Cerrar la ducha':'Bañarme',()=>{mundo({agua:!W.agua});if(!W.agua)pon('ducha');else pon('')});A('Usar el inodoro',()=>{pon('inodoro');di(' usó el inodoro.')});A('Lavarme las manos',()=>{pon('lavamanos');di(' se está lavando las manos.')});A('Secarme con la toalla',()=>{pon('toallas');di(' se secó con la toalla.')})}
 if(sala=='cocina'){const q=W.serv;if(q&&q.n){if(!m[yo])A('Coger un '+(q.c=='p'?'plato':'bowl'),()=>mano(yo,q.c,{serv:{c:q.c,n:q.n-1}}));if(!m[o])A('Darle uno a '+N[o],()=>mano(o,q.c,{serv:{c:q.c,n:q.n-1}}))}
 A('Hacer pancakes',()=>cocinar('p'));A('Hacer pizza',()=>cocinar('z'));A('Hacer sopa',()=>cocinar('s'))}
 if(lb==sala){A(pose=='sofa'?'Leer libro':'Coger un libro y leer',()=>{if(sala=='sala')pon('sofa');libro()});if(sala=='sala')A('Llevar libro al cuarto',()=>mundo({libro:'cuarto'}));if(sala=='cuarto')A('Devolver al librero',()=>mundo({libro:'sala'}))}
