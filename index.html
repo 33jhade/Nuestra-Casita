@@ -955,11 +955,29 @@ const P1='#f3d9e8',P2='#a8447f',OSC='#2a1b3d';
 const muro=(x1,z1,x2,z2,h=3,c=P1)=>{const x=(x1+x2)/2,z=(z1+z2)/2,w=x2-x1+.4,d=z2-z1+.4;caja(x,h/2,z,w,h,d,c);caja(x,h+.1,z,w+.1,.2,d+.1,P2);muros.push([x1*20-8,x2*20+8,z1*20-8,z2*20+8])};
 const bloque=(x,z,w,d,h,c)=>{caja(x,h/2,z,w,h,d,c);muros.push([(x-w/2)*20-4,(x+w/2)*20+4,(z-d/2)*20-4,(z+d/2)*20+4])};
 const H=6.5,U=new T.Group();U.position.y=H;sc.add(U);const u=(x,y,z,w,h,d,c)=>caja(x,y,z,w,h,d,c,U);
-for(let x=230;x<263;x+=2)for(let z=69;z<94;z+=2)caja(x,.09,z,2,.08,2,(x+z)/2%2?'#fdf1f7':'#e9d3e3');
+for(let x=230;x<263;x+=2)for(let z=69;z<94;z+=2)caja(x,.09,z,2,.08,2,(x+z)/2%2?'#cdb8c4':'#a98fa3');
 muro(229,68,243,68);muro(249,68,263,68);muro(229,68,229,94);muro(263,68,263,94);muro(229,94,263,94);
 /* losa del segundo piso, con hueco para las escaleras */
 for(const[x,w]of[[252.7,20.6],[232.7,7.4],[239.4,2]])u(x,-.15,81,w,.3,26,'#5b1f33');
 for(const x of[237.4,241.4]){u(x,-.15,72.5,2,.3,9,'#5b1f33');u(x,-.15,90.5,2,.3,7,'#5b1f33');u(x,.6,76.95,2,1.1,.08,'#8fd0e8');u(x,1.18,76.95,2.1,.1,.14,'#d9b45a')}
+/* fachada alta: se esconde cuando estás dentro */
+const F=new T.Group();sc.add(F);const f=(x,y,z,w,h,d,c)=>caja(x,y,z,w,h,d,c,F);
+for(const[x,w]of[[236,14],[256,14]]){for(const y of[4.6,8]){f(x,y,68,w,3,.5,P1);for(let i=-w/2+1.5;i<w/2;i+=2.2)f(x+i,y,67.7,1.5,1.9,.1,'#8fd0e8');f(x,y+1.65,67.9,w+.4,.3,.9,P2)}}
+for(const x of[243,249])f(x,6,67.6,.8,12,1,'#fbead0');f(246,3.4,68,6,.5,.8,P2);for(let y=4.4;y<11;y+=1.6)for(let x=244;x<=248;x+=2)f(x,y,68,1.9,1.5,.1,'#8fd0e8');
+const cartel=(t,x,y,z,w,col,p=sc)=>{const l=document.createElement('canvas');l.width=512;l.height=128;const k=l.getContext('2d');k.fillStyle=OSC;k.fillRect(0,0,512,128);k.fillStyle=col;k.font='900 70px ui-monospace,monospace';k.textAlign='center';k.textBaseline='middle';k.fillText(t,256,68,490);
+const q=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));q.scale.set(w,w/4,1);q.position.set(x,y,z);p.add(q)};
+cartel('DREAM MALL',246,11,66.8,14,'#ff8fd0',F);cartel('DREAM MALL',228,8,81,9,'#ff8fd0',F);
+/* segundo y tercer piso por los lados y detrás, y el techo */
+for(const y of[4.6,8]){for(const x of[229,263]){f(x,y,81,.5,3,26,P1);f(x,y+1.65,81,.9,.3,26.4,P2);for(let z=70;z<94;z+=2.6)f(x+(x<246?-.3:.3),y,z,.1,1.9,1.6,'#8fd0e8')}
+f(246,y,94,34,3,.5,P1);f(246,y+1.65,94,34.4,.3,.9,P2);for(let x=231;x<262;x+=2.6)f(x,y,94.3,1.6,1.9,.1,'#8fd0e8')}
+f(246,9.95,81,34,.3,26,'#d9c3d8');for(const x of[229,263])for(const z of[68,94])f(x,5,z,1.2,10.4,1.2,'#fbead0');
+/* árboles alrededor */
+for(const[x,z]of[[226,66],[266,66],[266,74],[266,82],[266,90],[233,98],[241,98],[251,98],[259,98]]){caja(x,1.2,z,.7,2.4,.7,'#6b4a2b');caja(x,3,z,2.6,1.6,2.6,'#3f8f35');caja(x,4.1,z,1.5,.8,1.5,'#4a9e3e');arboles.push([x*20,z*20])}cartel('CINEMA',256.5,4.2,79.4,6,'#ffd23f');
+/* jardines, bancos, fuente y faroles */
+const planta=(x,z)=>{bloque(x,z,1.2,1.2,.7,'#b5652f');caja(x,1.4,z,1.6,1.4,1.6,'#3f8f35');caja(x,2.3,z,1,.6,1,'#4a9e3e')};
+for(const x of[231,235,239,253,257,261])planta(x,65.6);
+for(const x of[237,255]){bloque(x,63.6,2.4,.8,.6,'#8a5a34');caja(x,1,63.3,2.4,.7,.2,'#8a5a34');bloque(x+2.2,63.6,.6,.6,1,'#555966')}
+for(const x of[241,251]){caja(x,1.8,65,.16,3.6,.16,'#333a42');caja(x,3.7,65,.6,.4,.6,'#ffe08a')}
 /* la fachada crece y se cierra el espacio sobre los muros de la planta baja */
 F.scale.y=1.36;for(const x of[229,263])caja(x,3.7,81,.45,1.6,26,P1);caja(246,3.7,94,34,1.6,.45,P1);for(const x of[236,256])caja(x,3.7,68,14,1.6,.45,P1);
 for(let x=232;x<262;x+=6)for(let z=72;z<94;z+=6){caja(x,H-.34,z,1.2,.08,1.2,'#fff3c4');if(x<244)u(x,6.5,z,1.2,.08,1.2,'#fff3c4')}
@@ -992,7 +1010,7 @@ for(const x of[247,259]){u(x,.45,78,2.6,.3,.9,'#8a2f4f');u(x,.95,78.45,2.6,.8,.2
 for(const[x,c,t]of[[247.5,'#ff5c8a','AMOR'],[259.5,'#4b2a6b','TERROR']]){u(x,2,79.6,2.6,3,.2,'#ffd23f');u(x,2,79.45,2.2,2.6,.1,c);cartel(t,x,3.9,79.2,3,'#ffffff',U)}
 u(247.5,3.3,80,7,6.6,.4,OSC);u(259.5,3.3,80,7,6.6,.4,OSC);u(253.5,5.1,80,5,3,.4,OSC);for(const x of[251,256])u(x,1.8,79.7,.3,3.6,.3,'#ffd23f');
 /* fachada del local del cine: entrada del lado de las escaleras */
-u(244,3.3,69.5,.4,6.6,3,OSC);u(244,3.3,85,.4,6.6,18,OSC);u(244,5.1,73.5,.4,3,5,OSC);for(const z of[71,76])u(243.7,1.8,z,.3,3.6,.3,'#ffd23f');u(243.75,3.55,73.5,.12,.14,5,'#ff8fd0');cartel('CINEMA',243.4,4.2,73.5,5,'#ff8fd0',U);
+u(244,3.3,69.5,.4,6.6,3,OSC);u(244,3.3,85,.4,6.6,18,OSC);u(244,5.1,73.5,.4,3,5,OSC);for(const z of[71,76])u(243.7,1.8,z,.3,3.6,.3,'#ffd23f');u(243.75,3.55,73.5,.12,.14,5,'#ff8fd0');cartel('CINEMA',242.6,4.6,73.5,3.6,'#ff8fd0',U);
 /* sala: gradas, pantalla, butacas, paneles y luces */
 for(const r of[1,2])u(253.5,r*.175,85+r*2.7,18.6,r*.35,2.7,'#5a3a22');
 const lienzo=document.createElement('canvas');lienzo.width=320;lienzo.height=180;const k=lienzo.getContext('2d'),tex=new T.CanvasTexture(lienzo);
