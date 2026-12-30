@@ -945,7 +945,9 @@ window.addEventListener('pointerup',e=>{const t=toque;toque=null;if(!t||e.target
 let mejor=null,dm=48;animales.forEach((a,i)=>{const p=enPantalla(i,.4);if(!p)return;const q=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(q<dm){dm=q;mejor=i}});
 if(mejor==null)return;if(adoptadas[mejor])menu(mejor);else if(sala=='jardin')ficha(mejor)},true);
 /* ===== DREAM MALL: fachada, vestíbulo y cine ===== */
-{const P1='#f3d9e8',P2='#a8447f',OSC='#2a1b3d';
+const n1=sc.children.length,m1=muros_.length; /* el mall queda fuera del agrandado del refugio */
+{const caja=caja_,muros=muros_; /* coordenadas reales, sin el espejo del refugio */
+const P1='#f3d9e8',P2='#a8447f',OSC='#2a1b3d';
 const muro=(x1,z1,x2,z2,h=3,c=P1)=>{const x=(x1+x2)/2,z=(z1+z2)/2,w=x2-x1+.4,d=z2-z1+.4;caja(x,h/2,z,w,h,d,c);caja(x,h+.1,z,w+.1,.2,d+.1,P2);muros.push([x1*20-8,x2*20+8,z1*20-8,z2*20+8])};
 const bloque=(x,z,w,d,h,c)=>{caja(x,h/2,z,w,h,d,c);muros.push([(x-w/2)*20-4,(x+w/2)*20+4,(z-d/2)*20-4,(z+d/2)*20+4])};
 for(let x=229;x<263;x+=2)for(let z=69;z<94;z+=2)caja(x,.09,z,2,.08,2,z<80?((x+z)/2%2?'#fdf1f7':'#f0cfe2'):'#5b1f33');
@@ -957,7 +959,13 @@ for(const[x,w]of[[236,14],[256,14]]){for(const y of[4.6,8]){f(x,y,68,w,3,.5,P1);
 for(const x of[243,249])f(x,6,67.6,.8,12,1,'#fbead0');f(246,3.4,68,6,.5,.8,P2);for(let y=4.4;y<11;y+=1.6)for(let x=244;x<=248;x+=2)f(x,y,68,1.9,1.5,.1,'#8fd0e8');
 const cartel=(t,x,y,z,w,col,p=sc)=>{const l=document.createElement('canvas');l.width=512;l.height=128;const k=l.getContext('2d');k.fillStyle=OSC;k.fillRect(0,0,512,128);k.fillStyle=col;k.font='900 70px ui-monospace,monospace';k.textAlign='center';k.textBaseline='middle';k.fillText(t,256,68,490);
 const q=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(l)}));q.scale.set(w,w/4,1);q.position.set(x,y,z);p.add(q)};
-cartel('DREAM MALL',246,11,66.8,11,'#ff8fd0',F);cartel('CINEMA',256.5,4.2,79.4,6,'#ffd23f');
+cartel('DREAM MALL',246,11,66.8,14,'#ff8fd0',F);cartel('DREAM MALL',228,8,81,9,'#ff8fd0',F);
+/* segundo y tercer piso por los lados y detrás, y el techo */
+for(const y of[4.6,8]){for(const x of[229,263]){f(x,y,81,.5,3,26,P1);f(x,y+1.65,81,.9,.3,26.4,P2);for(let z=70;z<94;z+=2.6)f(x+(x<246?-.3:.3),y,z,.1,1.9,1.6,'#8fd0e8')}
+f(246,y,94,34,3,.5,P1);f(246,y+1.65,94,34.4,.3,.9,P2);for(let x=231;x<262;x+=2.6)f(x,y,94.3,1.6,1.9,.1,'#8fd0e8')}
+f(246,9.95,81,34,.3,26,'#d9c3d8');for(const x of[229,263])for(const z of[68,94])f(x,5,z,1.2,10.4,1.2,'#fbead0');
+/* árboles alrededor */
+for(const[x,z]of[[226,66],[266,66],[266,74],[266,82],[266,90],[233,98],[241,98],[251,98],[259,98]]){caja(x,1.2,z,.7,2.4,.7,'#6b4a2b');caja(x,3,z,2.6,1.6,2.6,'#3f8f35');caja(x,4.1,z,1.5,.8,1.5,'#4a9e3e');arboles.push([x*20,z*20])}cartel('CINEMA',256.5,4.2,79.4,6,'#ffd23f');
 /* jardines, bancos, fuente y faroles */
 const planta=(x,z)=>{bloque(x,z,1.2,1.2,.7,'#b5652f');caja(x,1.4,z,1.6,1.4,1.6,'#3f8f35');caja(x,2.3,z,1,.6,1,'#4a9e3e')};
 for(const x of[231,235,239,253,257,261])planta(x,65.6);
@@ -1068,10 +1076,10 @@ const giros=[-1,1].map(s=>{const g=new T.Group();g.position.set(75+s*1.2,0,32);s
 let ang=0;setInterval(()=>{const q=yo==null?null:P[1-yo],otra=q&&q.r=='jardin'&&Date.now()-q.t<45000&&Math.hypot(q.wx-1500,q.wy-640)<75;ang+=((otra||Math.hypot(wx-1500,wy-640)<75?1.6:0)-ang)*.35;giros[0].rotation.y=-ang;giros[1].rotation.y=ang},60);
 /* ===== refugio ampliado: agranda desde el frente (z=32) ===== */
 const K=1.35,EX=x=>75+(x-75)*K,EZ=z=>32+(z-32)*K,agranda=o=>{o.position.x=EX(o.position.x);o.position.z=EZ(o.position.z);if(o.isMesh){o.scale.x*=K;o.scale.z*=K}};
-for(const o of sc.children.slice(n0))o===F?F.children.forEach(agranda):agranda(o);
+for(const o of sc.children.slice(n0,n1))o===F?F.children.forEach(agranda):agranda(o);
 for(const g of giros)g.scale.x=K;
 for(const a of animales){a.x0=EX(a.x0);a.z0=EZ(a.z0)}
-for(let i=m0;i<muros_.length;i++){const[a,b,c,d]=muros_[i];muros_[i]=[EX(a/20)*20,EX(b/20)*20,EZ(c/20)*20,EZ(d/20)*20]}
+for(let i=m0;i<m1;i++){const[a,b,c,d]=muros_[i];muros_[i]=[EX(a/20)*20,EX(b/20)*20,EZ(c/20)*20,EZ(d/20)*20]}
 caja_(75,-.07,46.8,36,.1,5.6,'#6cc24a',sc,36,6);
 })(caja,muros);
 /* ===== CALLES Y TERRENOS ===== */
@@ -1088,7 +1096,7 @@ for(let x=6;x<136;x+=14){if(Math.abs(x-75)<4||Math.abs(x-49)<5||Math.abs(x-60)<5
 const parqueo=(x,z,w)=>{caja(x,.06,z,w,.06,6,'#4a4f55',sc,w/2,3);for(let a=x-w/2;a<=x+w/2+.1;a+=3.2)caja(a,.1,z,.12,.01,4.4,'#f4f4f4')};
 parqueo(128,15,9.6);parqueo(126,35,9.6);parqueo(60,15,9.6);
 /* ===== FASE 2: distrito este, elevado y terreno del mall ===== */
-{caja(208,-.57,50,128,1,100,'#5fae45',sc,60,40);
+{caja(208,-.57,50,128,1,100,'#5fae45',sc,60,40);caja(222,-.6,50,190,1,170,'#5fae45',sc,70,60);
 const via=(x1,z1,x2,z2,w)=>{const h=z1==z2,x=(x1+x2)/2,z=(z1+z2)/2,l=h?x2-x1:z2-z1;
 for(const d of[-1,1])caja(h?x:x+d*(w/2+.8),.04,h?z+d*(w/2+.8):z,h?l:1.6,.06,h?1.6:l,ACERA,sc,h?l/2:1,h?1:l/2);
 caja(x,h?.075:.08,z,h?l:w,.08,h?w:l,ASF,sc,h?l/2:3,h?3:l/2);for(let i=-l/2+2;i<l/2-1;i+=4)caja(h?x+i:x,.125,h?z:z+i,h?2:.16,.01,h?.16:2,'#ffd23f')};
