@@ -305,7 +305,7 @@ function prepararSopaInteractiva(){
 }
 
 let deco=false,MU={},ix=0,iz=2,ed=null,m3=null,yaw=0,pit=.5,arboles=[];
-function crear3d(){const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
+function crear3d(){let cineHook=null;const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
 rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.outputEncoding=T.sRGBEncoding;
 sc.background=new T.Color('#a9d8f0');sc.fog=new T.Fog('#a9d8f0',28,70);
 sc.add(new T.HemisphereLight('#ffffff','#5a7a45',.85));const sol=new T.DirectionalLight('#ffe9c4',.55);sol.position.set(10,20,8);sc.add(sol);
@@ -944,7 +944,6 @@ cv.addEventListener('pointerdown',e=>{toque=e.isPrimary?[e.clientX,e.clientY,Dat
 window.addEventListener('pointerup',e=>{const t=toque;toque=null;if(!t||e.target!==cv||deco||Math.hypot(e.clientX-t[0],e.clientY-t[1])>10||Date.now()-t[2]>500)return;
 let mejor=null,dm=48;animales.forEach((a,i)=>{const p=enPantalla(i,.4);if(!p)return;const q=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(q<dm){dm=q;mejor=i}});
 if(mejor==null)return;if(adoptadas[mejor])menu(mejor);else if(sala=='jardin')ficha(mejor)},true);
-let cineHook=null;
 /* ===== DREAM MALL: fachada, vestíbulo y cine ===== */
 {const P1='#f3d9e8',P2='#a8447f',OSC='#2a1b3d';
 const muro=(x1,z1,x2,z2,h=3,c=P1)=>{const x=(x1+x2)/2,z=(z1+z2)/2,w=x2-x1+.4,d=z2-z1+.4;caja(x,h/2,z,w,h,d,c);caja(x,h+.1,z,w+.1,.2,d+.1,P2);muros.push([x1*20-8,x2*20+8,z1*20-8,z2*20+8])};
