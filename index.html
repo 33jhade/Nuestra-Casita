@@ -1337,7 +1337,7 @@ function boton(p,html,f,css=''){const b=document.createElement('button');b.inner
 const cierra_=()=>{menu?.remove();menu=null};
 function abre(y){cierra_();menu=caja_ui('left:8px;right:8px;max-width:404px;margin:auto;display:flex;align-items:center;padding:4px;top:'+Math.max(60,Math.min(innerHeight-90,y-110))+'px');
  const f=document.createElement('div');f.style.cssText='display:flex;overflow-x:auto;flex:1';menu.append(f);
- for(const[k,ic,n]of LISTA)boton(f,'<span style="font-size:24px">'+ic+'</span><br>'+n,()=>{if(k!='abrazo'){msg(n+' llegará en una próxima etapa.');return}pide(k)},'flex:none'+(k!='abrazo'?';opacity:.4':''));
+ for(const[k,ic,n]of LISTA)boton(f,'<span style="font-size:24px">'+ic+'</span><br>'+n,()=>{if(k!='abrazo'&&k!='beso'){msg(n+' llegará en una próxima etapa.');return}pide(k)},'flex:none'+(k!='abrazo'&&k!='beso'?';opacity:.4':''));
  boton(menu,'✕',cierra_,'font-size:18px')}
 function envia(d){put('mundo/inter',d)}
 function pide(tipo){const no=puede();cierra_();if(no){msg(no);return}if(act)return;const id=yo+'-'+Date.now();envia({id,tipo,de:yo,estado:'pide',sala,t:Date.now()});msg('Esperando a '+N[1-yo]+'…');
@@ -1347,15 +1347,17 @@ function acepta_(d){const no=puede();if(no){msg(no);envia({...d,estado:'no'});re
  let ang=sala!='jardin'?Math.PI/2:Math.atan2(b[0]-a[0],b[1]-a[1]);if(sala!='jardin'&&b[0]<a[0])ang=-ang;
  if(sala=='jardin'&&!mall.en(...c)&&![-.8,0,.8].every(k=>libre((c[0]+Math.sin(ang)*k)*20,(c[1]+Math.cos(ang)*k)*20))){msg('Busquen un espacio más abierto.');envia({...d,estado:'no'});return}
  envia({...d,estado:'si',a,b,c,ang,t:Date.now()})}
-function empieza(d){pose='';cierra_();jx=jy=0;act={d,t0:performance.now(),fov:cam.fov,cam:cam.position.clone()};msg('❤️')}
+function empieza(d){pose='';cierra_();jx=jy=0;act={d,t0:performance.now(),fov:cam.fov,cam:cam.position.clone()};msg(d.tipo=='beso'?'Un momento bonito…':'Abrazo en camino…')}
 db&&db.doc('mundo/inter').onSnapshot(s=>{const d=s.exists&&s.data(),k=d&&d.id+d.estado,p=primer;primer=false;if(!d||k==visto)return;visto=k;aviso_?.remove();
- if(d.estado=='pide'&&d.de!=yo&&Date.now()-d.t<30000){aviso_=caja_ui('left:16px;right:16px;top:30%;max-width:340px;margin:auto;padding:14px;text-align:center;font-size:16px');aviso_.append(N[d.de]+' quiere abrazarte ❤️',document.createElement('br'));
+ if(d.estado=='pide'&&d.de!=yo&&Date.now()-d.t<30000){aviso_=caja_ui('left:16px;right:16px;top:30%;max-width:340px;margin:auto;padding:14px;text-align:center;font-size:16px');aviso_.append(N[d.de]+(d.tipo=='beso'?' quiere darte un beso':' quiere abrazarte'),document.createElement('br'));
   boton(aviso_,'Aceptar',()=>{aviso_.remove();acepta_(d)},'font-size:16px;color:#c2185b');boton(aviso_,'Ahora no',()=>{aviso_.remove();envia({...d,estado:'no'})},'font-size:16px')}
  if(d.estado=='no'&&d.de==yo&&!p)msg('Ahora no se pudo. Inténtalo más tarde.');
  if(d.estado=='si'&&!p&&!act&&d.sala==sala)empieza(d)});
-function cara_(g,feliz){for(const c of g.children){if(!c.isMesh||Math.abs(c.position.z-.44)>.001)continue;const u=c.userData;u.s=u.s||c.scale.clone();c.scale.copy(u.s);if(!feliz)continue;if(u.s.y>.1)c.scale.y=.03;else{c.scale.x*=1.3;c.scale.y*=1.4}}}
-function pose_(g,x,y,z,r,brazo,pierna){g.visible=true;g.position.set(x,y,z);g.rotation.set(0,r,0);const p=g.userData.p;p[0].rotation.set(pierna[0],0,0);p[1].rotation.set(pierna[1],0,0);p[2].rotation.set(brazo,0,0);p[3].rotation.set(brazo,0,0)}
+function cabeza(g){let h=g.userData.cab;if(!h){h=g.userData.cab=new T.Group();h.position.y=1.95;for(const c of g.children.filter(c=>c.isMesh&&c.position.y>2)){c.position.y-=1.95;h.add(c)}g.add(h)}return h}
+function cara_(g,feliz,ojos=true){for(const c of cabeza(g).children){if(!c.isMesh||Math.abs(c.position.z-.44)>.001)continue;const u=c.userData;u.s=u.s||c.scale.clone();c.scale.copy(u.s);if(!feliz)continue;if(u.s.y>.1){if(ojos)c.scale.y=.03}else{c.scale.x*=1.3;c.scale.y*=1.4}}}
+function pose_(g,x,y,z,r,brazo,pierna){g.visible=true;g.position.set(x,y,z);g.rotation.set(0,r,0);const p=g.userData.p;p[0].rotation.set(pierna[0],0,0);p[1].rotation.set(pierna[1],0,0);p[2].rotation.set(brazo,0,0);p[3].rotation.set(brazo,0,0);cabeza(g).rotation.set(0,0,0)}
 function aplica(s,c){if(!act||c!==cam||(s!==sc&&s!==ins))return;const{d,t0}=act,t=(performance.now()-t0)/1000,i=d.de,j=1-i;
+ if(d.tipo=='beso'){beso(s,t);return}
  const sx=Math.sin(d.ang),sz=Math.cos(d.ang),va=ease(t/1.2),fin=ease((t-7.8)/.8);
  const sep=mez(.27,.8,fin),A=[d.c[0]-sx*sep,d.c[1]-sz*sep],B=[d.c[0]+sx*sep,d.c[1]+sz*sep];
  const ax=mez(d.a[0],A[0],va),az=mez(d.a[1],A[1],va);let bx=mez(d.b[0],B[0],va),bz=mez(d.b[1],B[1],va);
@@ -1365,14 +1367,23 @@ function aplica(s,c){if(!act||c!==cam||(s!==sc&&s!==ins))return;const{d,t0}=act,
  const rg=t<1.2?giro(g.rotation.y,d.ang,va):r,rh=t<1.2?giro(h.rotation.y,d.ang+Math.PI,va):r+Math.PI;
  pose_(g,ax,base,az,rg,-1.2*abraza,[paso,-paso]);pose_(h,bx,base+.55*sube_,bz,rh,-1.95*abraza,t<1.2?[paso,-paso]:[.35*sube_,.2*sube_]);
  const feliz=t>2&&t<7.8;cara_(g,feliz);cara_(h,feliz);manos.visible=pies.visible=false;
- if(cam.fov!=60){cam.fov=60;cam.updateProjectionMatrix()}
+ camara(s,base,7,3.6,t);if(t>=8.8)termina(A,B)}
+function camara(s,base,lejos,alto,t){const{d}=act,sx=Math.sin(d.ang),sz=Math.cos(d.ang);manos.visible=pies.visible=false;if(cam.fov!=60){cam.fov=60;cam.updateProjectionMatrix()}
  let nx=sz,nz=-sx;if(nx*(act.cam.x-d.c[0])+nz*(act.cam.z-d.c[1])<0){nx=-nx;nz=-nz}if(s===ins){nx=0;nz=1}
- const e=new T.Vector3(d.c[0]+nx*7,base+3.6,d.c[1]+nz*7);if(s===sc&&mall.en(...d.c))e.y=Math.min(e.y,base+3);
- cam.position.copy(act.cam).lerp(e,ease(t/1));cam.lookAt(d.c[0],base+1.8,d.c[1]);
- if(t>=8.8)termina(A,B)}
+ const e=new T.Vector3(d.c[0]+nx*lejos,base+alto,d.c[1]+nz*lejos);if(s===sc&&mall.en(...d.c))e.y=Math.min(e.y,base+3);
+ cam.position.copy(act.cam).lerp(e,ease(t/1));cam.lookAt(d.c[0],base+1.8,d.c[1]);}
+/* beso: se acercan despacio, manos en hombros y cintura, cabezas ladeadas; luego celebran felices */
+function beso(s,t){const{d}=act,i=d.de,j=1-i,sx=Math.sin(d.ang),sz=Math.cos(d.ang),va=ease(t/1.4),fin=ease((t-4.4)/1),cerca=ease((t-1.6)/.8)*(1-fin);
+ const sep=mez(mez(.65,.52,cerca),.8,fin),A=[d.c[0]-sx*sep,d.c[1]-sz*sep],B=[d.c[0]+sx*sep,d.c[1]+sz*sep],toca=ease((t-1.2)/.9)*(1-fin);
+ const paso=t<1.4?Math.sin(t*8)*.45*(1-va*va):0,feliz=t>=5.4,salto=feliz&&t<7.4?Math.abs(Math.sin((t-5.4)*Math.PI*1.5))*.16:0;
+ let base=0;[[i,d.a,A,d.ang,-1.15],[j,d.b,B,d.ang+Math.PI,-1.5]].forEach(([n,ini,meta_,r,brazo],k)=>{const g=m[n],x=mez(ini[0],meta_[0],va),z=mez(ini[1],meta_[1],va),y=altura(n,x,z);if(!k)base=y;
+  pose_(g,x,y+salto,z,t<1.4?giro(g.rotation.y,r,va):r,brazo*toca-(feliz?salto*2:0),[paso,-paso]);
+  const p=g.userData.p;if(feliz){p[2].rotation.z=-salto*3;p[3].rotation.z=salto*3}else p[2].rotation.z=p[3].rotation.z=0;
+  cabeza(g).rotation.set(.12*cerca,.1*cerca,feliz?(k?-.12:.12):.32*cerca);cara_(g,t>1.9,t<4.7)});
+ camara(s,base,5.5,3,t);if(t>=7.4)termina(A,B)}
 function termina(A,B){const{d,fov}=act;act=null;cam.fov=fov;cam.updateProjectionMatrix();if(fp)manos.visible=pies.visible=true;
- for(const i of[0,1]){const[x,z]=i==d.de?A:B;cara_(m[i],false);const q=P[i];if(sala!='jardin'){q.ix=x;q.iz=z;if(i==yo){ix=x;iz=z}}else{q.wx=x*20;q.wy=z*20;if(i==yo){wx=x*20;wy=z*20}}q.d=''}
- cara=yo==d.de?d.ang:d.ang+Math.PI;aqui();msg('Un abrazo muy bonito ❤️')}
+ for(const i of[0,1]){const[x,z]=i==d.de?A:B;cara_(m[i],false);cabeza(m[i]).rotation.set(0,0,0);m[i].userData.p[2].rotation.z=m[i].userData.p[3].rotation.z=0;const q=P[i];if(sala!='jardin'){q.ix=x;q.iz=z;if(i==yo){ix=x;iz=z}}else{q.wx=x*20;q.wy=z*20;if(i==yo){wx=x*20;wy=z*20}}q.d=''}
+ cara=yo==d.de?d.ang:d.ang+Math.PI;aqui();msg(d.tipo=='beso'?'Las dos quedaron muy felices.':'Un abrazo muy bonito.')}
 cv.addEventListener('pointerdown',e=>{toque_=e.isPrimary?[e.clientX,e.clientY]:null},true);
 window.addEventListener('pointerup',e=>{const a=toque_;toque_=null;if(!a||act||e.target!==cv||deco||yo==null||Math.hypot(e.clientX-a[0],e.clientY-a[1])>10)return;
  const g=m[1-yo];if(!g.visible||P[1-yo].r!=sala)return;const v=g.position.clone();v.y+=1.8;v.project(cam);if(v.z>1)return;const b=cv.getBoundingClientRect(),x=b.left+(v.x+1)/2*b.width,y=b.top+(1-v.y)/2*b.height;
