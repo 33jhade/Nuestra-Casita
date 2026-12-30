@@ -309,7 +309,7 @@ function prepararSopaInteractiva(){
 }
 
 let deco=false,MU={},ix=0,iz=2,ed=null,m3=null,yaw=0,pit=.5,arboles=[];
-function crear3d(){let cineHook=null,mall=null,vista=0;{const b=document.createElement('button');b.textContent='‹ 📷 ›';b.setAttribute('aria-label','Cambiar entre primera y tercera persona');b.style.cssText='position:fixed;right:8px;top:45%;z-index:99;width:auto;padding:10px;border-radius:20px;background:#2a2c33dd;color:#fff';b.onclick=()=>{vista=(vista||(fp?1:3))==1?3:1;pit=vista==1?.15:.4;b.textContent=vista==1?'‹ 📷 1ª ›':'‹ 📷 3ª ›'};document.body.append(b)}const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
+function crear3d(){let cineHook=null,mall=null,vista=0;{const b=document.createElement('button');b.textContent='< >';b.setAttribute('aria-label','Cambiar entre primera y tercera persona');b.style.cssText='position:fixed;right:8px;top:45%;z-index:99;width:auto;padding:10px;border-radius:20px;background:#2a2c33dd;color:#fff';b.onclick=()=>{vista=(vista||(fp?1:3))==1?3:1;pit=vista==1?.15:.4};document.body.append(b)}const T=THREE,cv=$('d3'),rn=new T.WebGLRenderer({canvas:cv}),sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1.1,.1,200);
 rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.outputEncoding=T.sRGBEncoding;
 sc.background=new T.Color('#a9d8f0');sc.fog=new T.Fog('#a9d8f0',28,70);
 sc.add(new T.HemisphereLight('#ffffff','#5a7a45',.85));const sol=new T.DirectionalLight('#ffe9c4',.55);sol.position.set(10,20,8);sc.add(sol);
