@@ -428,8 +428,8 @@ setInterval(()=>hora.textContent=new Date().toLocaleTimeString('es',{hour:'numer
 return{muestra(v,piel){if(!v){cierraApp();f.hidden=true;return}c.style.setProperty('--p',piel);f.hidden=false;pinta()}}}
 /* === Teléfono y cámara (fase 1) === */
 {const P6=[['normal','Normal'],['paz','Paz ✌️'],['corazon','Corazón'],['lengua','Lengua'],['mejillas','Mejillas'],['mano','Mano'],['guino','Guiño']];
-const E={modo:0,pose:'normal',th:0,ph:.05,d:4,foto:false,ok:false},otra=[{},{}];
-const manda=()=>{if(yo!=null&&db)put('mundo/tel'+yo,{m:E.modo,p:E.pose})};
+const E={modo:0,pose:'normal',exp:'normal',flash:false,tras:false,th:0,ph:.05,d:4,foto:false,ok:false},otra=[{},{}];
+const manda=()=>{if(yo!=null&&db)put('mundo/tel'+yo,{m:E.modo,p:E.pose,x:E.exp})};
 if(db)for(const i of[0,1])db.doc('mundo/tel'+i).onSnapshot(q=>otra[i]=q.exists?q.data():{});
 const lienzo=document.createElement('canvas');lienzo.width=256;lienzo.height=512;const k=lienzo.getContext('2d');
 const rr=(x,y,w,h,r,c)=>{k.fillStyle=c;k.beginPath();k.moveTo(x+r,y);k.arcTo(x+w,y,x+w,y+h,r);k.arcTo(x+w,y+h,x,y+h,r);k.arcTo(x,y+h,x,y,r);k.arcTo(x,y,x+w,y,r);k.fill()};
@@ -437,6 +437,7 @@ const gr=k.createLinearGradient(0,0,256,512);gr.addColorStop(0,'#31224f');gr.add
 const tx=new T.CanvasTexture(lienzo);tx.encoding=T.sRGBEncoding;
 const cache={},pantalla=(o,src)=>{rr(0,0,256,512,0,gr);rr(83,12,90,26,13,'#000');rr(12,406,232,92,28,'#ffffff55');
 [...o.grid.map((a,n)=>[a,20+(n%4)*58,60+(n/4|0)*68]),...o.dock.map((a,n)=>[a,20+n*58,428])].forEach(([a,x,y])=>{const u=src[a];if(!u)return rr(x,y,46,46,12,'#ffffff66');const im=cache[u]||(cache[u]=new Image());const d=()=>{k.drawImage(im,x,y,46,46);tx.needsUpdate=true};if(im.complete&&im.src)d();else{im.addEventListener('load',d);if(!im.src)im.src=u}});tx.needsUpdate=true};
+const cabeza=g=>{let h=g.userData.cab;if(!h){h=g.userData.cab=new T.Group();h.position.y=1.95;for(const c of g.children.filter(c=>c.isMesh&&c.position.y>2)){c.position.y-=1.95;h.add(c)}g.add(h)}return h};
 const equipo=g=>{let u=g.userData.tel;if(u)return u;const cel=new T.Group();cel.add(new T.Mesh(new T.BoxGeometry(.6,1.18,.07),new T.MeshLambertMaterial({color:'#1b1b1f'})));
 const pan=new T.Mesh(new T.PlaneGeometry(.55,1.12),new T.MeshBasicMaterial({map:tx}));pan.rotation.y=Math.PI;pan.position.z=-.037;cel.add(pan);cel.position.set(.35,2,1.25);g.add(cel);
 const h=cabeza(g),ex={},gp=n=>{const q=ex[n]=new T.Group();q.visible=false;h.add(q);return q};
@@ -446,7 +447,7 @@ q=gp('guino');caja(.2,.43,.465,.17,.17,.02,g.children.length?C[m.indexOf(g)][0]:
 q=ex.paz=new T.Group();q.visible=false;g.userData.p[3].add(q);for(const x of[-1,1]){const d=caja(x*.09,-1.07,0,.09,.36,.11,C[m.indexOf(g)][0],q);d.rotation.z=x*.22}
 q=gp('corazon');for(const[x,y]of[[-.1,.1],[.1,.1],[-.2,0],[0,0],[.2,0],[-.1,-.1],[.1,-.1],[0,-.2]])caja(x,y-.15,.85,.11,.11,.08,'#ff3d77',q);
 return g.userData.tel={cel,ex}};
-const posar=(g,modo,p)=>{const u=g.userData.tel;if(!modo&&!u)return;const t=equipo(g),a=g.userData.p,h=cabeza(g);t.cel.visible=modo==1;for(const n in t.ex)t.ex[n].visible=modo==2&&n==p;
+const posar=(g,modo,p,x)=>{const u=g.userData.tel;if(!modo&&!u)return;const t=equipo(g),a=g.userData.p,h=cabeza(g);t.cel.visible=modo==1;for(const n in t.ex)t.ex[n].visible=modo==2&&(n==p||n==x);
 if(!modo){if(g.userData.posando){g.userData.posando=0;a[2].rotation.z=a[3].rotation.z=0;h.rotation.set(0,0,0)}return}g.userData.posando=1;h.rotation.set(0,0,0);
 if(modo==1){a[3].rotation.set(-1.55,0,-.15);return}
 const set=(i,x,z)=>a[i].rotation.set(x,0,z);
@@ -466,13 +467,34 @@ if(p=='c_junta'){mueve(1.04,0,0);ca(A,0,-.15);ca(B,0,.15)}
 if(p=='c_atras'){mueve(.6,-.58,0);br(B,2,-1.55,-.1);br(B,3,-1.5,-.6);ca(B,0,.22);ca(A,0,-.12)}
 if(p=='c_cora'){mueve(2.65,0,0);br(A,3,0,2.1);br(B,2,0,-2.1);s.add(cora);cora.visible=true;cora.position.copy(A.position).add(B.position).multiplyScalar(.5);cora.position.y+=2.6}
 return va};
-const base=rn.render.bind(rn);
-rn.render=(s,c)=>{let yoPoso=false;for(const i of[0,1]){const g=m[i],o=i===yo?{m:E.modo,p:E.pose}:otra[i];posar(g,o.m|0,o.p)}
-const va=pareja(s,[0,1].map(i=>i===yo?{m:E.modo,p:E.pose}:otra[i]));
-if(yo!=null&&E.modo){const g=m[yo];E.ok=g.parent===s;if(E.ok){yoPoso=true;g.visible=true;manos.visible=pies.visible=false;const q=g.position,r=g.rotation.y;
-if(E.modo==1){const l=(x,y,z)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),r).add(q);c.position.copy(l(.35,2.05,.05));c.lookAt(l(.35,2,1.25))}
-else{const a=r+E.th;c.position.set(q.x+Math.sin(a)*Math.cos(E.ph)*E.d,q.y+2+Math.sin(E.ph)*E.d,q.z+Math.cos(a)*Math.cos(E.ph)*E.d);c.lookAt(q.x,q.y+1.9,q.z)}}}
-base(s,c);if(va)for(const v of va){v.g.position.copy(v.q);v.g.rotation.y=v.r}if(E.foto&&yoPoso){E.foto=false;guarda(rn.domElement.toDataURL('image/jpeg',.92))}};
+const base=rn.render.bind(rn);let cuadros=0,solidosCam=[],visto=0,sol=null;const rayoCam=new T.Raycaster();
+const luzFlash=new T.PointLight('#fff4e0',0,14);
+rn.render=(s,c)=>{if(c!==cam)return base(s,c);cuadros++;const mio=i=>i===yo?{m:E.modo,p:E.pose,x:E.exp}:otra[i];
+const prest=[];const presta=g=>{prest.push({g,pa:g.parent,q:g.position.clone(),r:g.rotation.y,v:g.visible})};
+if(yo!=null&&E.modo==2){const g=m[yo],o=m[1-yo];presta(g);if(g.parent!==s)s.add(g);g.visible=true;
+if(E.pose.startsWith('c_')){presta(o);if(o.parent!==s)s.add(o);const r=g.rotation.y;if(!o.visible||!prest[1].pa||prest[1].pa!==s||!cerca()){o.position.set(g.position.x+Math.cos(r),g.position.y,g.position.z-Math.sin(r));o.rotation.y=r;o.visible=true}}}
+for(const i of[0,1]){const o=mio(i);posar(m[i],o.m|0,o.p,o.x)}
+const r0=yo!=null?m[yo].rotation.y:0;const va=pareja(s,[0,1].map(mio));
+if(yo!=null&&E.modo){const g=m[yo];manos.visible=pies.visible=false;const q=g.position,r=r0;
+if(E.modo==1){if(g.parent===s){g.visible=true;const l=(x,y,z)=>new T.Vector3(x,y,z).applyAxisAngle(new T.Vector3(0,1,0),r).add(q);c.position.copy(l(.35,2.05,.05));c.lookAt(l(.35,2,1.25))}}
+else{const w=innerWidth,h=innerHeight,t=rn.getSize(new T.Vector2());if(t.x!=w||t.y!=h){rn.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ojo=new T.Vector3(q.x,q.y+2.1,q.z);
+if(E.tras){const a=r+E.th;g.visible=false;c.position.copy(ojo);c.lookAt(ojo.x+Math.sin(a)*5,ojo.y-Math.sin(E.ph)*5,ojo.z+Math.cos(a)*5)}
+else{const a=r+E.th,d=new T.Vector3(Math.sin(a)*Math.cos(E.ph),Math.sin(E.ph),Math.cos(a)*Math.cos(E.ph));
+if(Date.now()-visto>700){visto=Date.now();solidosCam=[];s.traverseVisible(x=>{if(x.isMesh){let p=x;while(p&&p!==m[0]&&p!==m[1])p=p.parent;if(!p)solidosCam.push(x)}})}
+rayoCam.set(ojo,d);rayoCam.far=E.d;const toca=rayoCam.intersectObjects(solidosCam,false)[0];
+c.position.copy(ojo).addScaledVector(d,toca?Math.max(1.2,toca.distance-.25):E.d);
+const medio=E.pose.startsWith('c_')?m[1-yo].position:q;c.lookAt((q.x+medio.x)/2,q.y+1.15,(q.z+medio.z)/2);
+if(!E.pose.startsWith('c_'))g.userData.p[2].rotation.set(-1.25,0,-.35)}}}
+if(E.foto&&E.flash){luzFlash.position.copy(c.position);luzFlash.intensity=.9;s.add(luzFlash)}
+const nombres=E.modo==2?m.flatMap(g=>g.children.filter(o=>o.isSprite&&o.visible)):[];nombres.forEach(o=>o.visible=false);
+base(s,c);nombres.forEach(o=>o.visible=true);
+if(E.foto&&E.modo==2){E.foto=false;guarda(rn.domElement.toDataURL('image/jpeg',.9))}
+if(luzFlash.parent){luzFlash.parent.remove(luzFlash);luzFlash.intensity=0}
+if(va)for(const v of va){v.g.position.copy(v.q);v.g.rotation.y=v.r}
+for(const v of prest.reverse()){v.g.position.copy(v.q);v.g.rotation.y=v.r;v.g.visible=v.v;if(v.pa&&v.g.parent!==v.pa)v.pa.add(v.g)}};
+/* si el juego no está dibujando en 3D (p. ej. al construir), la cámara dibuja sola */
+const bucle=()=>{if(E.modo!=2)return;cv.hidden=false;if(cuadros==sol)rn.render(sc,cam);sol=cuadros;requestAnimationFrame(bucle)};
 const css='position:fixed;border:0;border-radius:18px;background:#1c1c1eee;color:#fff;font:600 15px system-ui;padding:9px 11px;width:auto;';
 const el=(tag,st,txt,p=document.body,fn)=>{const x=document.createElement(tag);x.style.cssText=st;if(txt)x.textContent=txt;if(fn)x.onclick=fn;p.append(x);return x};
 const puntos=el('button',css+'left:6px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:100','⋮',document.body,()=>menu.hidden=!menu.hidden);puntos.setAttribute('aria-label','Menú rápido');
@@ -480,23 +502,40 @@ const menu=el('div','position:fixed;left:6px;top:calc(env(safe-area-inset-top,0p
 el('button',css+'position:static;width:100%;text-align:left','📱 Sacar teléfono',menu,()=>{menu.hidden=true;if(yo==null){alert('Elige tu personaje primero.');return}E.modo=1;ui();manda();});
 const capa=el('div','position:fixed;inset:0;z-index:98;touch-action:none');capa.hidden=true;
 const barra=el('div','position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:99;display:flex;flex-wrap:wrap;gap:6px;justify-content:center');
-let dedos={},dist=0,movio=0;
+barra.dataset.css=barra.style.cssText;let dedos={},dist=0,movio=0;
 capa.onpointerdown=e=>{capa.setPointerCapture(e.pointerId);dedos[e.pointerId]=[e.clientX,e.clientY];movio=0;dist=0};
 capa.onpointermove=e=>{const d=dedos[e.pointerId];if(!d||E.modo!=2)return;const dx=e.clientX-d[0],dy=e.clientY-d[1];movio+=Math.abs(dx)+Math.abs(dy);dedos[e.pointerId]=[e.clientX,e.clientY];const v=Object.values(dedos);
 if(v.length>1){const n=Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1]);if(dist)E.d=Math.max(1.6,Math.min(10,E.d*dist/n));dist=n}else{E.th-=dx*.01;E.ph=Math.max(-.25,Math.min(1.2,E.ph+dy*.006))}};
 capa.onpointerup=capa.onpointercancel=e=>{delete dedos[e.pointerId];dist=0;if(E.modo!=1||movio>12)return;const b=cv.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);
-const h=ray.intersectObject(m[yo].userData.tel.cel.children[1])[0];if(h&&h.uv.x<.5&&h.uv.y>.64){E.modo=2;E.th=0;E.d=4;ui();manda()}};
-const cerrar=()=>{E.modo=0;E.pose='normal';ui();manda();manos.visible=pies.visible=fp};
+const h=ray.intersectObject(m[yo].userData.tel.cel.children[1])[0];if(h&&h.uv.x<.5&&h.uv.y>.64){abrirCamara()}};
+const cerrar=()=>{E.modo=0;E.pose='normal';E.exp='normal';E.tras=false;ui();manda();manos.visible=pies.visible=fp};
 const lee=()=>{try{return JSON.parse(localStorage.fotos_tel)||[]}catch(e){return[]}};
-const guarda=u=>{const l=[u,...lee()].slice(0,8);try{localStorage.fotos_tel=JSON.stringify(l)}catch(e){alert('No hay espacio para más fotos. Descarga las que quieras conservar.')}ver(u)};
+const guarda=u=>{const l=[u,...lee()].slice(0,12);try{localStorage.fotos_tel=JSON.stringify(l)}catch(e){alert('No hay espacio para más fotos. Descarga las que quieras conservar.')}aviso('Foto guardada en la galería');ui()};
 const ver=u=>{const f=el('div','position:fixed;inset:0;z-index:102;background:#000e;overflow:auto;text-align:center;padding:50px 12px');el('button',css+'position:static','Cerrar',f,()=>f.remove());
 for(const x of u?[u]:lee()){el('img','display:block;width:100%;margin:12px 0;border-radius:12px','',f).src=x;const a=el('a',css+'position:static;display:inline-block;text-decoration:none','Descargar',f);a.href=x;a.download='nuestra-casita.jpg'}if(!u&&!lee().length)el('p','color:#fff','Todavía no hay fotos.',f)};
-const tel=telefonoUI({cerrar:()=>cerrar(),camara:()=>{E.modo=2;E.th=0;E.d=4;E.ok=false;ui();manda();setTimeout(()=>{if(!E.ok&&E.modo==2){E.modo=1;ui();manda();alert('Aquí la cámara todavía no funciona. Sal del modo construir o ve a otra sala.')}},600)},galeria:()=>ver(),pantalla,otra:()=>N[1-yo]||'tu pareja'});
-function ui(){tel.muestra(E.modo==1,yo!=null?C[yo][0]:'#c98e66');capa.hidden=!E.modo;puntos.hidden=!!E.modo;barra.innerHTML='';if(!E.modo)return;const b=(t,fn,x='')=>el('button',css+'position:static;'+x,t,barra,fn);
+const tel=telefonoUI({cerrar:()=>cerrar(),camara:()=>abrirCamara(),galeria:()=>ver(),pantalla,otra:()=>N[1-yo]||'tu pareja'});
+function ui(){const foto=E.modo==2;cv.style.cssText=foto?'position:fixed;left:0;top:0;width:100vw;height:100dvh;border:0;z-index:97;image-rendering:auto':'position:absolute;left:0;top:0;height:100%';ancho=0;
+barra.style.cssText=foto?'position:fixed;inset:0;z-index:99;pointer-events:none':barra.dataset.css;const vb=document.querySelector('[aria-label="Cambiar entre primera y tercera persona"]');if(vb)vb.style.visibility=E.modo?'hidden':'';tel.muestra(E.modo==1,yo!=null?C[yo][0]:'#c98e66');capa.hidden=!E.modo;puntos.hidden=!!E.modo;barra.innerHTML='';if(!E.modo)return;const b=(t,fn,x='')=>el('button',css+'position:static;'+x,t,barra,fn);
 if(E.modo==1)return;
-for(const[id,n]of P6)b(n,()=>{E.pose=id;ui();manda()},id==E.pose?'background:#e0567f':'');
-for(const[id,n]of PP)b('👭 '+n,()=>{if(!cerca()){alert('Necesitan acercarse.');return}E.pose=id;ui();manda()},id==E.pose?'background:#e0567f':'background:#3a2b55ee');
-b('📸 Tomar foto',()=>E.foto=true,'background:#fff;color:#000');b('Galería',()=>ver());b('Salir',cerrar)}}
+menuCamara()}
+const SOLA=[['normal','Normal'],['paz','Paz'],['corazon','Corazón'],['mano','Saludo']],CARA=[['normal','Normal'],['guino','Guiño'],['lengua','Lengua'],['mejillas','Mejillas']];
+function abrirCamara(){E.modo=2;E.th=0;E.ph=.05;E.d=5.4;ui();manda();sol=null;requestAnimationFrame(bucle)}
+function aviso(t){const d=el('div','position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:101;background:#000c;color:#fff;padding:10px 16px;border-radius:20px;font:700 14px system-ui;white-space:nowrap',t);setTimeout(()=>d.remove(),1600)}
+function menuCamara(){const pareja=E.pose.startsWith('c_'),L=pareja?PP:SOLA,i=Math.max(0,L.findIndex(x=>x[0]==E.pose)),j=Math.max(0,CARA.findIndex(x=>x[0]==E.exp));
+const marco=el('div','position:absolute;left:50%;top:46%;width:150px;height:150px;margin:-75px;pointer-events:none;background:linear-gradient(#fff 0 0) 0 0,linear-gradient(#fff 0 0) 100% 0,linear-gradient(#fff 0 0) 0 100%,linear-gradient(#fff 0 0) 100% 100%;background-size:24px 3px;background-repeat:no-repeat;opacity:.7','',barra);
+const lista=el('div','position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column;align-items:flex-end;gap:5px','',barra);
+const fila=(t,fn,x='')=>el('button','pointer-events:auto;border:0;border-radius:6px;margin:0;width:auto;background:#0008;color:#fff;font:800 15px "Arial Narrow",system-ui;text-transform:uppercase;text-shadow:0 1px 2px #000;padding:9px 12px;min-height:38px;'+x,t,lista,fn);
+const cambia=()=>{ui();manda()};
+fila('📸 Tomar foto',()=>{E.foto=true;if(E.flash){const d=el('div','position:fixed;inset:0;z-index:101;background:#fff;pointer-events:none');setTimeout(()=>d.remove(),130)}},'background:#fff;color:#000;text-shadow:none');
+fila('Flash: '+(E.flash?'sí':'no'),()=>{E.flash=!E.flash;ui()});
+fila(pareja?'Pose sola':'Pose con pareja',()=>{E.pose=pareja?'normal':'c_cara';E.tras=false;E.d=pareja?5.4:6.4;cambia()},pareja?'background:#e0457bdd':'');
+fila(E.tras?'Cámara frontal':'Cámara trasera',()=>{E.tras=!E.tras;E.th=0;E.ph=.05;ui()});
+fila('Pose ('+(i+1)+'/'+L.length+') '+L[i][1],()=>{E.pose=L[(i+1)%L.length][0];cambia()});
+fila('Expresión ('+(j+1)+'/'+CARA.length+') '+CARA[j][1],()=>{E.exp=CARA[(j+1)%CARA.length][0];cambia()});
+fila('Galería ('+lee().length+')',()=>ver());
+fila('Salir',cerrar)}
+}
+
 for(const[x,z,a,b]of[[18,16,'#f6d3a0','#8a4f9e'],[16,40,'#cfe3f7','#b5483a'],[39,40,'#f7cbd8','#3f7f6a']]){casas.push([x*20,z*20]);caja(x,1.6,z,5,3.2,4,a,sc,4,3);
 for(let i=0;i<4;i++)caja(x,3.5+i*.6,z,6-i*1.5,.65,4.6,b,sc,5,4);caja(x,1,z+2.05,1,2,.15,'#6b4226');for(const d of[-1.6,1.6])caja(x+d,2,z+2.05,1,1,.1,'#4aa3e8')}
 /* Primera tienda del pueblo: fachada voxel y acceso desde el camino. */
